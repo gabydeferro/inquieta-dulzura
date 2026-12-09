@@ -384,7 +384,6 @@ El handler `fotoHandler` procesa la foto y la asocia al producto.
 | `/` | LandingPage | No |
 | `/catalogo` | Catalogo (público) | No |
 | `/login` | Login | No |
-| `/register` | Register | No |
 | `/dashboard` | Dashboard | Sí |
 | `/inventario` | Inventario | Sí |
 | `/recetas` | Recetas | Sí |
@@ -397,7 +396,7 @@ El handler `fotoHandler` procesa la foto y la asocia al producto.
 
 ### Contextos globales
 
-- **AuthContext**: maneja login/register/logout, almacena tokens en localStorage, refresca usuario, expone `user` e `isAuthenticated`
+- **AuthContext**: maneja login/logout, almacena tokens en localStorage, refresca usuario, expone `user` e `isAuthenticated`
 - **NotificationContext**: notificaciones tipo toast
 - **ConfirmContext**: modal de confirmación reutilizable (Acción Peligrosa Confirmation)
 
@@ -541,7 +540,7 @@ Usa `ON DUPLICATE KEY UPDATE` e `INSERT IGNORE` para ser re-ejecutable (idempote
 ### Flujo
 
 ```
-Register/Login → AuthService genera:
+Login → AuthService genera:
   - accessToken (JWT, expira 15 min)
   - refreshToken (random hex de 64 bytes, expira 7 días, guardado en BD)
   

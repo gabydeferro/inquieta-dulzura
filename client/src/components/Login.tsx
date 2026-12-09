@@ -1,5 +1,5 @@
 import { FormEvent, ReactNode, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -91,13 +91,6 @@ export const Login = (): ReactNode => {
               {loading ? 'Iniciando sesión...' : 'Iniciar Sesión'}
             </Button>
           </form>
-
-          <p className="mt-5 text-center text-sm text-muted-foreground">
-            ¿No tienes cuenta?{' '}
-            <Link to="/register" className="font-semibold text-brand-violet hover:underline">
-              Regístrate aquí
-            </Link>
-          </p>
         </CardContent>
       </Card>
     </div>

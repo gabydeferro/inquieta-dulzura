@@ -12,7 +12,6 @@ import { Notification } from './components/Notification';
 import ConfirmModal from './components/ConfirmModal';
 import { PageTransition } from './components/PageTransition';
 import Login from './components/Login';
-import Register from './components/Register';
 import Dashboard from './components/Dashboard';
 import LandingPage from './LandingPage';
 import Catalogo from './Catalogo';
@@ -42,7 +41,6 @@ function AnimatedRoutes() {
 
           {/* Rutas públicas de autenticación */}
           <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
 
           {/* Rutas protegidas — admin */}
           <Route

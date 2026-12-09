@@ -66,9 +66,9 @@ describe('Navbar Component', () => {
       expect(screen.getByText('Ingresar')).toBeInTheDocument();
     });
 
-    it('renders Registrarse link for unauthenticated users', () => {
+    it('does not render Registrarse link for unauthenticated users', () => {
       renderNavbar();
-      expect(screen.getByText('Registrarse')).toBeInTheDocument();
+      expect(screen.queryByText('Registrarse')).not.toBeInTheDocument();
     });
 
     it('does not render admin nav links', () => {
