@@ -5,13 +5,6 @@ import { authenticateToken } from '../middleware/auth';
 const router = Router();
 
 /**
- * @route   POST /api/auth/register
- * @desc    Registrar nuevo usuario
- * @access  Public
- */
-router.post('/register', authController.register.bind(authController));
-
-/**
  * @route   POST /api/auth/login
  * @desc    Iniciar sesión
  * @access  Public

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import jwt from 'jsonwebtoken';
 import { AuthService } from '../services/AuthService';
 import { pool } from '../config/database';
 import bcrypt from 'bcrypt';
@@ -10,6 +11,8 @@ vi.mock('../config/database', () => ({
 }));
 vi.mock('bcrypt');
 
+const JWT_SECRET = process.env.JWT_SECRET || 'secret-key-change-in-production';
+
 describe('AuthService', () => {
   let authService: AuthService;
   const mockExecute = pool.execute as vi.Mock;
@@ -19,77 +22,6 @@ describe('AuthService', () => {
     vi.clearAllMocks();
   });
 
-  describe('register', () => {
-    it('debe registrar un nuevo usuario correctamente', async () => {
-      const userData = {
-        email: 'test@example.com',
-        password: 'password123',
-        nombre: 'Test User',
-      };
-
-      // 1. SELECT email check → no existing user
-      mockExecute.mockResolvedValueOnce([[], []]);
-      // bcrypt.hash mock
-      (bcrypt.hash as vi.Mock).mockResolvedValueOnce('hashed_pass');
-      // 2. INSERT usuario → insertId: 1
-      mockExecute.mockResolvedValueOnce([{ insertId: 1 }, []]);
-      // 3. SELECT user by id
-      const mockUser = {
-        id: 1,
-        email: userData.email,
-        nombre: userData.nombre,
-        rol: 'usuario' as const,
-        activo: true,
-        created_at: new Date(),
-        updated_at: new Date(),
-      };
-      mockExecute.mockResolvedValueOnce([[mockUser], []]);
-      // 4. INSERT refresh_token (from generateTokens)
-      mockExecute.mockResolvedValueOnce([{}, []]);
-
-      const result = await authService.register(userData);
-
-      expect(result.success).toBe(true);
-      expect(result.usuario).toBeDefined();
-      expect(result.usuario?.email).toBe(userData.email);
-      expect(result.tokens).toBeDefined();
-    });
-
-    it('debe rechazar email duplicado', async () => {
-      const userData = {
-        email: 'duplicate@example.com',
-        password: 'password123',
-        nombre: 'Test User',
-      };
-
-      // First register: succeeds
-      mockExecute.mockResolvedValueOnce([[], []]); // SELECT check
-      (bcrypt.hash as vi.Mock).mockResolvedValueOnce('hashed_pass');
-      mockExecute.mockResolvedValueOnce([{ insertId: 1 }, []]); // INSERT
-      const mockUser = {
-        id: 1,
-        email: userData.email,
-        nombre: userData.nombre,
-        rol: 'usuario' as const,
-        activo: true,
-        created_at: new Date(),
-        updated_at: new Date(),
-      };
-      mockExecute.mockResolvedValueOnce([[mockUser], []]); // SELECT user
-      mockExecute.mockResolvedValueOnce([{}, []]); // INSERT refresh_token
-
-      await authService.register(userData);
-
-      // Second register: email already exists
-      mockExecute.mockResolvedValueOnce([[{ id: 1 }], []]); // SELECT check → found!
-
-      const result = await authService.register(userData);
-
-      expect(result.success).toBe(false);
-      expect(result.message).toContain('email ya está registrado');
-    });
-  });
-
   describe('login', () => {
     it('debe autenticar usuario con credenciales válidas', async () => {
       const credentials = {
@@ -97,43 +29,33 @@ describe('AuthService', () => {
         password: 'password123',
       };
 
-      // First register a user
-      mockExecute.mockResolvedValueOnce([[], []]); // SELECT check
-      (bcrypt.hash as vi.Mock).mockResolvedValueOnce('hashed_pass');
-      mockExecute.mockResolvedValueOnce([{ insertId: 1 }, []]); // INSERT
+      // Direct seed: SELECT returns an existing, active user row (no register call)
       const mockUser = {
         id: 1,
         email: credentials.email,
         nombre: 'Login User',
+        password_hash: 'hashed_pass',
         rol: 'usuario' as const,
         activo: true,
         created_at: new Date(),
         updated_at: new Date(),
       };
-      mockExecute.mockResolvedValueOnce([[mockUser], []]); // SELECT user
-      mockExecute.mockResolvedValueOnce([{}, []]); // INSERT refresh_token
-
-      await authService.register({
-        email: credentials.email,
-        password: credentials.password,
-        nombre: 'Login User',
-      });
-
-      // Now login
       // 1. SELECT user by email
-      mockExecute.mockResolvedValueOnce([[{ ...mockUser, password_hash: 'hashed_pass' }], []]);
+      mockExecute.mockResolvedValueOnce([[mockUser], []]);
       // bcrypt.compare → true
       (bcrypt.compare as vi.Mock).mockResolvedValueOnce(true);
       // 2. UPDATE ultimo_login
       mockExecute.mockResolvedValueOnce([{ affectedRows: 1 }, []]);
-      // 3. INSERT refresh_token
+      // 3. INSERT refresh_token (generateTokens)
       mockExecute.mockResolvedValueOnce([{}, []]);
 
       const result = await authService.login(credentials);
 
       expect(result.success).toBe(true);
-      expect(result.usuario).toBeDefined();
-      expect(result.tokens).toBeDefined();
+      expect(result.usuario?.email).toBe(credentials.email);
+      expect(result.usuario?.rol).toBe('usuario');
+      expect(result.tokens?.accessToken).toBeDefined();
+      expect(result.tokens?.refreshToken).toBeDefined();
     });
 
     it('debe rechazar credenciales inválidas', async () => {
@@ -150,36 +72,20 @@ describe('AuthService', () => {
   });
 
   describe('verifyAccessToken', () => {
-    it('debe verificar token válido', async () => {
-      const userData = {
-        email: 'token@example.com',
-        password: 'password123',
-        nombre: 'Token User',
-      };
-
-      // Register to get a real JWT token
-      mockExecute.mockResolvedValueOnce([[], []]); // SELECT check
-      (bcrypt.hash as vi.Mock).mockResolvedValueOnce('hashed_pass');
-      mockExecute.mockResolvedValueOnce([{ insertId: 1 }, []]); // INSERT
-      const mockUser = {
-        id: 1,
-        email: userData.email,
-        nombre: userData.nombre,
-        rol: 'usuario' as const,
-        activo: true,
-        created_at: new Date(),
-        updated_at: new Date(),
-      };
-      mockExecute.mockResolvedValueOnce([[mockUser], []]); // SELECT user
-      mockExecute.mockResolvedValueOnce([{}, []]); // INSERT refresh_token
-
-      const registerResult = await authService.register(userData);
-      const token = registerResult.tokens!.accessToken;
+    it('debe verificar token válido', () => {
+      // Direct seed: sign a JWT with the same secret the service uses (no register call)
+      const token = jwt.sign(
+        { userId: 1, email: 'token@example.com', rol: 'usuario' },
+        JWT_SECRET,
+        { expiresIn: '15m' },
+      );
 
       const payload = authService.verifyAccessToken(token);
 
       expect(payload).toBeDefined();
-      expect(payload?.email).toBe(userData.email);
+      expect(payload?.userId).toBe(1);
+      expect(payload?.email).toBe('token@example.com');
+      expect(payload?.rol).toBe('usuario');
     });
 
     it('debe rechazar token inválido', () => {
