@@ -13,7 +13,6 @@ interface AuthContextType {
   isAuthenticated: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, nombre: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -84,29 +83,6 @@ export const AuthProvider = ({ children }: AuthProviderProps): ReactNode => {
     }
   };
 
-  const register = async (email: string, password: string, nombre: string) => {
-    try {
-      const response = await api.post<{
-        success: boolean;
-        tokens: { accessToken: string; refreshToken: string };
-        usuario: Usuario;
-        message?: string;
-      }>('/auth/register', { email, password, nombre });
-
-      if (response.data.success) {
-        const { accessToken, refreshToken } = response.data.tokens;
-        localStorage.setItem('accessToken', accessToken);
-        localStorage.setItem('refreshToken', refreshToken);
-        setUser(response.data.usuario);
-      } else {
-        throw new Error(response.data.message);
-      }
-    } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } } };
-      throw new Error(err.response?.data?.message || 'Error al registrarse');
-    }
-  };
-
   const logout = async () => {
     try {
       const refreshToken = localStorage.getItem('refreshToken');
@@ -131,7 +107,6 @@ export const AuthProvider = ({ children }: AuthProviderProps): ReactNode => {
     isAuthenticated: !!user,
     loading,
     login,
-    register,
     logout,
     refreshUser,
   };

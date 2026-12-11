@@ -235,14 +235,6 @@ const LandingPage = (): ReactNode => {
                   Iniciar Sesión
                 </Link>
               </li>
-              <li>
-                <Link
-                  to="/register"
-                  className="text-sm text-white/60 no-underline transition-all hover:pl-1 hover:text-white"
-                >
-                  Registrarse
-                </Link>
-              </li>
             </ul>
           </div>
           <div>

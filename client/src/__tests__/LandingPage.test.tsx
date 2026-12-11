@@ -79,11 +79,11 @@ describe('LandingPage Component', () => {
     expect(footers.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('renders footer navigation links', () => {
+  it('renders footer navigation links without register CTA', () => {
     renderLandingPage();
     expect(screen.getByText('Catálogo')).toBeInTheDocument();
     expect(screen.getByText('Iniciar Sesión')).toBeInTheDocument();
-    expect(screen.getByText('Registrarse')).toBeInTheDocument();
+    expect(screen.queryByText('Registrarse')).not.toBeInTheDocument();
   });
 
   it('renders footer contact information', () => {

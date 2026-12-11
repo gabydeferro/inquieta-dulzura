@@ -46,12 +46,11 @@ describe('Login Component', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('debe mostrar enlace a registro', () => {
+  it('no debe mostrar enlace a registro', () => {
     renderLogin();
 
-    const registerLink = screen.getByText(/Regístrate aquí/i);
-    expect(registerLink).toBeInTheDocument();
-    expect(registerLink.closest('a')).toHaveAttribute('href', '/register');
+    expect(screen.queryByText(/Regístrate aquí/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Regístrate/i })).not.toBeInTheDocument();
   });
 
   it('debe permitir escribir en los campos', () => {

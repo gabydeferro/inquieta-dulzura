@@ -25,7 +25,6 @@ import {
   Tags,
   LogOut,
   LogIn,
-  UserPlus,
 } from 'lucide-react';
 
 const Navbar = (): ReactNode => {
@@ -125,13 +124,6 @@ const Navbar = (): ReactNode => {
                   <LogIn className="size-4" />
                   Ingresar
                 </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-brand-violet px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white no-underline transition-colors hover:bg-black"
-                >
-                  <UserPlus className="size-4" />
-                  Registrarse
-                </Link>
               </div>
             )}
           </div>
@@ -186,26 +178,15 @@ const Navbar = (): ReactNode => {
                     Salir
                   </button>
                 ) : (
-                  <>
-                    <SheetClose asChild>
-                      <Link
-                        to="/login"
-                        className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground no-underline transition-colors hover:bg-muted"
-                      >
-                        <LogIn className="size-5" />
-                        Ingresar
-                      </Link>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <Link
-                        to="/register"
-                        className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground no-underline transition-colors hover:bg-muted"
-                      >
-                        <UserPlus className="size-5" />
-                        Registrarse
-                      </Link>
-                    </SheetClose>
-                  </>
+                  <SheetClose asChild>
+                    <Link
+                      to="/login"
+                      className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground no-underline transition-colors hover:bg-muted"
+                    >
+                      <LogIn className="size-5" />
+                      Ingresar
+                    </Link>
+                  </SheetClose>
                 )}
               </nav>
             </SheetContent>
