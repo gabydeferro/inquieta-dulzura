@@ -8,75 +8,12 @@ import {
   UsuarioSinPassword,
   AuthTokens,
   LoginCredentials,
-  RegisterData,
   JWTPayload,
 } from '../models/Usuario';
 
 export class AuthService {
-  private static readonly SALT_ROUNDS = 10;
   private static readonly ACCESS_TOKEN_EXPIRES = '15m';
   private static readonly REFRESH_TOKEN_EXPIRES_DAYS = 7;
-
-  /**
-   * Registrar un nuevo usuario
-   */
-  async register(data: RegisterData): Promise<{
-    success: boolean;
-    usuario?: UsuarioSinPassword;
-    tokens?: AuthTokens;
-    message: string;
-  }> {
-    try {
-      // Verificar si el email ya existe
-      const [existing] = await pool.execute<RowDataPacket[]>(
-        'SELECT id FROM usuarios WHERE email = ?',
-        [data.email],
-      );
-
-      if (existing.length > 0) {
-        return {
-          success: false,
-          message: 'El email ya está registrado',
-        };
-      }
-
-      // Hashear contraseña
-      const passwordHash = await bcrypt.hash(data.password, AuthService.SALT_ROUNDS);
-
-      // Insertar usuario
-      const [result] = await pool.execute<ResultSetHeader>(
-        `INSERT INTO usuarios (email, password_hash, nombre, rol) 
-         VALUES (?, ?, ?, 'usuario')`,
-        [data.email, passwordHash, data.nombre],
-      );
-
-      const usuarioId = result.insertId;
-
-      // Obtener usuario creado
-      const [usuarios] = await pool.execute<RowDataPacket[]>(
-        'SELECT id, email, nombre, rol, activo, created_at, updated_at FROM usuarios WHERE id = ?',
-        [usuarioId],
-      );
-
-      const usuario = usuarios[0] as UsuarioSinPassword;
-
-      // Generar tokens
-      const tokens = await this.generateTokens(usuario);
-
-      return {
-        success: true,
-        usuario,
-        tokens,
-        message: 'Usuario registrado exitosamente',
-      };
-    } catch (error) {
-      console.error('Error en register:', error);
-      return {
-        success: false,
-        message: `Error: ${error instanceof Error ? error.message : 'Error desconocido'}`,
-      };
-    }
-  }
 
   /**
    * Iniciar sesión

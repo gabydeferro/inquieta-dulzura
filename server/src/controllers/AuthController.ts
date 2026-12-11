@@ -6,58 +6,6 @@ const authService = new AuthService();
 
 export class AuthController {
   /**
-   * POST /api/auth/register
-   * Registrar nuevo usuario
-   */
-  async register(req: AuthRequest, res: Response): Promise<void> {
-    try {
-      const { email, password, nombre } = req.body as {
-        email: string;
-        password: string;
-        nombre: string;
-      };
-
-      // Validar campos
-      if (!email || !password || !nombre) {
-        res.status(400).json({
-          success: false,
-          message: 'Email, contraseña y nombre son requeridos',
-        });
-        return;
-      }
-
-      // Validar formato de email
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        res.status(400).json({
-          success: false,
-          message: 'Formato de email inválido',
-        });
-        return;
-      }
-
-      // Validar longitud de contraseña
-      if (password.length < 6) {
-        res.status(400).json({
-          success: false,
-          message: 'La contraseña debe tener al menos 6 caracteres',
-        });
-        return;
-      }
-
-      const resultado = await authService.register({ email, password, nombre });
-
-      res.status(resultado.success ? 201 : 400).json(resultado);
-    } catch (error) {
-      console.error('Error en register:', error);
-      res.status(500).json({
-        success: false,
-        message: 'Error interno del servidor',
-      });
-    }
-  }
-
-  /**
    * POST /api/auth/login
    * Iniciar sesión
    */
