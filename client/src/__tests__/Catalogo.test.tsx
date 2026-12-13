@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import Catalogo from '../Catalogo';
+import { CartProvider } from '../contexts/CartContext';
 
 const mockProductos = vi.hoisted(() => [
   {
@@ -10,6 +12,8 @@ const mockProductos = vi.hoisted(() => [
     nombre: 'Torta de Chocolate',
     descripcion: 'Deliciosa torta',
     precio: 2500,
+    stock: 4,
+    activo: true,
     categoriaNombre: 'Tortas',
   },
   {
@@ -18,6 +22,8 @@ const mockProductos = vi.hoisted(() => [
     nombre: 'Pan Artesanal',
     descripcion: 'Pan de masa madre',
     precio: 800,
+    stock: 0,
+    activo: true,
     categoriaNombre: 'Panes',
   },
 ]);
@@ -38,34 +44,31 @@ vi.mock('../services/api', () => ({
 const renderCatalogo = () => {
   return render(
     <BrowserRouter>
-      <Catalogo />
+      <CartProvider>
+        <Catalogo />
+      </CartProvider>
     </BrowserRouter>,
   );
 };
 
 describe('Catalogo Component', () => {
-  it('renders page title', async () => {
+  it('renders page title', () => {
     renderCatalogo();
-    await waitFor(() => {
-      expect(screen.getByText('Nuestro Catálogo')).toBeInTheDocument();
-    });
+    expect(screen.getByRole('heading', { level: 1, name: 'Nuestro catálogo' })).toBeInTheDocument();
   });
 
-  it('renders "Volver al inicio" link', () => {
+  it('shares the public header with a link back home', () => {
     renderCatalogo();
-    const backLink = screen.getByText('Volver al inicio').closest('a');
-    expect(backLink).toHaveAttribute('href', '/');
+    const brandLinks = screen.getAllByText('Inquieta Dulzura').map((node) => node.closest('a'));
+    expect(brandLinks.some((link) => link?.getAttribute('href') === '/')).toBe(true);
   });
 
   it('renders category filter pills including "Todas"', async () => {
     renderCatalogo();
     await waitFor(() => {
-      expect(screen.getByText('Todas')).toBeInTheDocument();
-      // Category names appear as filter pills AND as badges — use getAllByText
-      const tortas = screen.getAllByText('Tortas');
-      expect(tortas.length).toBeGreaterThanOrEqual(1);
-      const panes = screen.getAllByText('Panes');
-      expect(panes.length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByRole('button', { name: 'Todas' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Tortas' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Panes' })).toBeInTheDocument();
     });
   });
 
@@ -77,11 +80,11 @@ describe('Catalogo Component', () => {
     });
   });
 
-  it('renders product prices', async () => {
+  it('renders prices in Argentine format', async () => {
     renderCatalogo();
     await waitFor(() => {
-      expect(screen.getByText('$2500.00')).toBeInTheDocument();
-      expect(screen.getByText('$800.00')).toBeInTheDocument();
+      expect(screen.getByText(/2\.500/)).toBeInTheDocument();
+      expect(screen.getByText(/\b800\b/)).toBeInTheDocument();
     });
   });
 
@@ -93,39 +96,41 @@ describe('Catalogo Component', () => {
     });
   });
 
-  it('renders category badges on product cards', async () => {
+  it('renders the category label on product cards', async () => {
     renderCatalogo();
     await waitFor(() => {
-      const badges = screen.getAllByText('Tortas');
-      expect(badges.length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Torta de Chocolate')).toBeInTheDocument();
+      const labels = screen.getAllByText('Tortas');
+      expect(labels.length).toBeGreaterThanOrEqual(1);
     });
   });
 
-  it('renders "Consultar" button on each product', async () => {
+  it('renders an "Agregar" button per available product', async () => {
     renderCatalogo();
     await waitFor(() => {
-      const consultButtons = screen.getAllByText('Consultar');
-      expect(consultButtons.length).toBe(2);
+      expect(screen.getByText('Agregar')).toBeInTheDocument();
+      expect(screen.getByText('Sin stock')).toBeInTheDocument();
     });
   });
 
-  it('renders bottom event CTA section with title', async () => {
+  it('adds a product to the cart', async () => {
+    const user = userEvent.setup();
     renderCatalogo();
+    const agregar = await screen.findByText('Agregar');
+    await user.click(agregar);
     await waitFor(() => {
-      expect(screen.getByText('¿Tenés un evento especial?')).toBeInTheDocument();
+      expect(screen.getByText('1')).toBeInTheDocument();
     });
   });
 
-  it('renders bottom CTA buttons', async () => {
+  it('renders bottom event CTA section with title', () => {
     renderCatalogo();
-    await waitFor(() => {
-      expect(screen.getByText('Pedir presupuesto')).toBeInTheDocument();
-      expect(screen.getByText('Contactanos por WhatsApp')).toBeInTheDocument();
-    });
+    expect(screen.getByText('¿Tenés un evento especial?')).toBeInTheDocument();
   });
 
-  it('shows loading state initially', () => {
+  it('renders the quote request CTA as a mailto link', () => {
     renderCatalogo();
-    expect(screen.getByText('Cargando catálogo...')).toBeInTheDocument();
+    const cta = screen.getByText('Pedir presupuesto').closest('a');
+    expect(cta).toHaveAttribute('href', 'mailto:info@inquietadulzura.com');
   });
 });
