@@ -23,9 +23,24 @@
   --color-dark-text: #f0e6f6;
   --color-dark-accent: #c9b8e8;
 
+  /* Editorial palette — public site (landing) */
+  --color-cream: #fff8f0;
+  --color-cream-deep: #f5ede4;
+  --color-plum: #3a274a;
+  --color-lavender: #a981c2; /* official logo, mid tone */
+  --color-lavender-deep: #703081; /* official logo, dark tone */
+  --color-lilac: #d1b2e0; /* official logo, light tone */
+  --color-mint: #a8e6cf;
+  --color-mint-ink: #2c6956;
+  --color-ink: #2d2a32;
+  --color-ink-soft: #5c5560;
+  --color-line: #e6ddd3;
+
   /* Fonts */
   --font-titles: 'Montserrat', sans-serif;
   --font-script: 'Dancing Script', cursive;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', 'Segoe UI', sans-serif;
 
   /* Legacy variable tokens for backward compat (will remove in Phase 5) */
   --color-surface: var(--color-brand-cream);

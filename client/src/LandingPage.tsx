@@ -1,297 +1,386 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from './lib/animations';
-import { Button } from '@/components/ui/button';
-import { Cake, Cookie, Croissant, Candy, Sprout, CookingPot, Gift } from 'lucide-react';
-import { InstagramIcon, WhatsAppIcon } from './components/SocialIcons';
+import { useCart } from './contexts/CartContext';
+import apiService from './services/api';
+import PublicLayout from './components/PublicLayout';
+import { Cake, Cookie, Croissant, Gift, Sprout } from 'lucide-react';
+
+interface ProductoDTO {
+  id: number;
+  categoria_id: number;
+  nombre: string;
+  descripcion?: string;
+  precio: number;
+  stock?: number;
+  activo?: boolean;
+  imagen_url?: string;
+}
+
+const formatPrice = (value: number): string =>
+  new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    maximumFractionDigits: 0,
+  }).format(value);
+
+const PILLARS = [
+  {
+    icon: Sprout,
+    title: 'Ingredientes frescos',
+    description:
+      'Manteca de primera calidad, huevos de campo y frutas de estación elegidas a mano.',
+  },
+  {
+    icon: Croissant,
+    title: 'Elaboración artesanal',
+    description: 'Horneamos en pequeños lotes diarios, sin apuros y sin atajos.',
+  },
+  {
+    icon: Gift,
+    title: 'Ocasiones especiales',
+    description: 'Tortas y cajas de regalo personalizadas para cumpleaños y eventos.',
+  },
+];
 
 const LandingPage = (): ReactNode => {
   const { fadeUp, fadeIn, staggerContainer } = useReducedMotion();
+  const { dispatch } = useCart();
+  const [productos, setProductos] = useState<ProductoDTO[]>([]);
+  const [loadingProductos, setLoadingProductos] = useState(true);
+
+  useEffect(() => {
+    let cancelado = false;
+
+    const cargarProductos = async () => {
+      try {
+        const res = await apiService.getProductos<ProductoDTO[]>();
+        if (!cancelado) {
+          setProductos(res.data.filter((p) => p.activo !== false).slice(0, 3));
+        }
+      } catch (error) {
+        // La sección de favoritos se oculta si la API no responde.
+        console.error('Error al cargar productos destacados:', error);
+      } finally {
+        if (!cancelado) setLoadingProductos(false);
+      }
+    };
+
+    cargarProductos();
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  const handleAgregar = (producto: ProductoDTO) => {
+    dispatch({
+      type: 'ADD_ITEM',
+      payload: {
+        producto_id: producto.id,
+        nombre: producto.nombre,
+        precio: producto.precio,
+        stock_disponible: producto.stock ?? 999,
+        imagen: producto.imagen_url,
+      },
+    });
+  };
 
   return (
-    <div className="bg-background">
-      {/* Hero Section */}
-      <section className="flex min-h-[90vh] items-center px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.2fr_0.8fr]">
+    <PublicLayout>
+      {/* Hero */}
+      <section id="inicio" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-12 md:px-8 lg:py-16">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <motion.div
+            className="flex flex-col items-start gap-6 lg:col-span-6 lg:pr-8"
             variants={fadeUp}
             initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
+            animate="visible"
           >
-            <p className="mb-2 font-[var(--font-script)] text-2xl text-foreground/80">
-              Pastelería Boutique
-            </p>
-            <h1 className="font-[var(--font-titles)] text-5xl font-bold uppercase leading-[0.95] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-              Inquieta Dulzura
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-lavender-deep">
+              Pastelería artesanal
+            </span>
+            <h1 className="font-display text-4xl leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+              Dulzura hecha a mano, todos los días
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-foreground/70">
-              Endulzando momentos, creando recuerdos. Descubre nuestra selección de piezas únicas
-              hechas con amor.
+            <p className="max-w-xl text-lg leading-relaxed text-ink-soft">
+              Elaboramos tortas de autor, tartas de estación y laminados en pequeños lotes diarios,
+              combinando técnicas clásicas con ingredientes nobles de nuestra tierra.
             </p>
-            <div className="mt-10 flex flex-wrap gap-4">
-              <Link to="/catalogo">
-                <Button size="lg" className="bg-brand-violet text-white hover:bg-brand-violet/90">
-                  Ver Catálogo
-                </Button>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Link
+                to="/catalogo"
+                className="rounded-xl bg-lavender-deep px-6 py-3.5 text-sm font-medium text-cream no-underline transition-colors hover:bg-plum active:scale-95"
+              >
+                Ver catálogo
               </Link>
+              <a
+                href="#nosotros"
+                className="rounded-xl border border-lavender-deep px-6 py-3.5 text-sm font-medium text-lavender-deep no-underline transition-colors hover:bg-cream-deep active:scale-95"
+              >
+                Conocenos
+              </a>
             </div>
           </motion.div>
+
           <motion.div
-            className="overflow-hidden rounded-2xl shadow-2xl"
+            className="lg:col-span-6"
             variants={fadeUp}
             initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            transition={{ delay: 0.15 }}
+            animate="visible"
           >
-            <img
-              src="/hero_pastel_cake.png"
-              alt="Luxury Pastel Cake"
-              className="w-full transition-transform duration-1000 hover:scale-105"
-            />
+            <div className="aspect-[4/3] overflow-hidden rounded-xl bg-cream-deep shadow-[0_8px_24px_rgba(58,39,74,0.10)] lg:aspect-[5/4]">
+              <img
+                src="/hero_pastel_cake.png"
+                alt="Torta artesanal de Inquieta Dulzura"
+                className="size-full object-cover"
+              />
+            </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Categories Section */}
-      <section className="bg-card py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <motion.h2
-            className="font-[var(--font-titles)] mb-16 text-center text-4xl font-bold uppercase tracking-[6px] text-foreground sm:text-5xl"
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            Nuestras Especialidades
-          </motion.h2>
+      {/* Featured products */}
+      {(loadingProductos || productos.length > 0) && (
+        <section id="favoritos" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-12 md:px-8">
+          <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">
+              Favoritos de la semana
+            </h2>
+            <Link
+              to="/catalogo"
+              className="text-sm font-medium text-lavender-deep no-underline underline-offset-4 hover:underline"
+            >
+              Explorar todo el menú
+            </Link>
+          </div>
+
           <motion.div
-            className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid grid-cols-1 gap-6 md:grid-cols-3"
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true }}
+            viewport={{ once: true, margin: '-80px' }}
           >
-            {/* Tortas */}
-            <motion.div
-              className="group cursor-pointer text-center transition-transform duration-500 hover:-translate-y-5"
-              variants={fadeUp}
-            >
-              <div className="mx-auto mb-6 flex h-80 w-full items-center justify-center rounded-2xl bg-brand-primary transition-all duration-500 group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.1)] dark:bg-brand-primary/30">
-                <Cake className="size-20 text-foreground/60" />
-              </div>
-              <h3 className="font-[var(--font-titles)] text-sm font-bold uppercase tracking-[3px] text-foreground">
-                Tortas
-              </h3>
-            </motion.div>
-            {/* Panes */}
-            <motion.div
-              className="group cursor-pointer text-center transition-transform duration-500 hover:-translate-y-5"
-              variants={fadeUp}
-            >
-              <div className="mx-auto mb-6 flex h-80 w-full items-center justify-center rounded-2xl bg-brand-secondary transition-all duration-500 group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.1)] dark:bg-brand-secondary/30">
-                <Croissant className="size-20 text-foreground/60" />
-              </div>
-              <h3 className="font-[var(--font-titles)] text-sm font-bold uppercase tracking-[3px] text-foreground">
-                Panes
-              </h3>
-            </motion.div>
-            {/* Cookies */}
-            <motion.div
-              className="group cursor-pointer text-center transition-transform duration-500 hover:-translate-y-5"
-              variants={fadeUp}
-            >
-              <div className="mx-auto mb-6 flex h-80 w-full items-center justify-center rounded-2xl bg-brand-accent transition-all duration-500 group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.1)] dark:bg-brand-accent/30">
-                <Cookie className="size-20 text-foreground/60" />
-              </div>
-              <h3 className="font-[var(--font-titles)] text-sm font-bold uppercase tracking-[3px] text-foreground">
-                Cookies
-              </h3>
-            </motion.div>
-            {/* Postres */}
-            <motion.div
-              className="group cursor-pointer text-center transition-transform duration-500 hover:-translate-y-5"
-              variants={fadeUp}
-            >
-              <div className="mx-auto mb-6 flex h-80 w-full items-center justify-center rounded-2xl bg-brand-highlight transition-all duration-500 group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.1)] dark:bg-brand-highlight/30">
-                <Candy className="size-20 text-foreground/60" />
-              </div>
-              <h3 className="font-[var(--font-titles)] text-sm font-bold uppercase tracking-[3px] text-foreground">
-                Postres
-              </h3>
-            </motion.div>
+            {loadingProductos
+              ? [0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="animate-pulse overflow-hidden rounded-xl bg-white shadow-[0_8px_24px_rgba(58,39,74,0.06)]"
+                  >
+                    <div className="aspect-square bg-cream-deep" />
+                    <div className="space-y-3 p-6">
+                      <div className="h-4 w-2/3 rounded bg-cream-deep" />
+                      <div className="h-3 w-full rounded bg-cream-deep" />
+                      <div className="h-9 w-1/3 rounded bg-cream-deep" />
+                    </div>
+                  </div>
+                ))
+              : productos.map((producto) => (
+                  <motion.article
+                    key={producto.id}
+                    variants={fadeUp}
+                    className="flex flex-col overflow-hidden rounded-xl bg-white shadow-[0_8px_24px_rgba(58,39,74,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(58,39,74,0.10)]"
+                  >
+                    <div className="relative aspect-square overflow-hidden bg-cream-deep">
+                      {producto.imagen_url ? (
+                        <img
+                          src={producto.imagen_url}
+                          alt={producto.nombre}
+                          loading="lazy"
+                          className="size-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex size-full items-center justify-center">
+                          <Cake className="size-16 text-lavender/50" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between gap-4 p-6">
+                      <div>
+                        <h3 className="font-display mb-1 text-xl text-ink">{producto.nombre}</h3>
+                        {producto.descripcion && (
+                          <p className="text-sm leading-relaxed text-ink-soft">
+                            {producto.descripcion}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <span className="text-base font-semibold text-ink">
+                          {formatPrice(producto.precio)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleAgregar(producto)}
+                          disabled={producto.stock === 0}
+                          className="rounded-xl border border-lavender-deep px-4 py-2 text-sm font-medium text-lavender-deep transition-colors hover:bg-cream-deep active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Agregar
+                        </button>
+                      </div>
+                    </div>
+                  </motion.article>
+                ))}
           </motion.div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Info Bar */}
+      {/* About strip */}
       <motion.section
-        className="bg-brand-dark py-16 text-white"
+        id="nosotros"
+        className="my-12 scroll-mt-24 bg-plum text-cream"
         variants={fadeIn}
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, margin: '-100px' }}
       >
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-3 lg:px-8">
-          <div className="flex items-center gap-6 border-b border-white/10 pb-8 last:border-none lg:border-b-0 lg:border-r lg:pb-0 lg:pr-8">
-            <Sprout className="size-12 shrink-0" />
-            <div>
-              <h4 className="font-[var(--font-titles)] mb-2 text-sm font-bold uppercase tracking-[2px] text-white/40">
-                Ingredientes Frescos
-              </h4>
-              <p className="text-sm text-white/60">Seleccionamos todo con cuidado</p>
+        <div className="mx-auto max-w-7xl px-6 py-16 md:px-8 lg:py-20">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-5">
+              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-plum/40 lg:aspect-square">
+                <img
+                  src="/editorial-cake.jpg"
+                  alt="Torta artesanal terminada en el obrador"
+                  loading="lazy"
+                  className="size-full object-cover"
+                />
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-6 border-b border-white/10 pb-8 last:border-none lg:border-b-0 lg:border-r lg:pb-0 lg:pr-8">
-            <CookingPot className="size-12 shrink-0" />
-            <div>
-              <h4 className="font-[var(--font-titles)] mb-2 text-sm font-bold uppercase tracking-[2px] text-white/40">
-                Elaboración Artesanal
-              </h4>
-              <p className="text-sm text-white/60">Horneamos cada pedido al momento</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-6 pb-8 last:border-none lg:pb-0">
-            <Gift className="size-12 shrink-0" />
-            <div>
-              <h4 className="font-[var(--font-titles)] mb-2 text-sm font-bold uppercase tracking-[2px] text-white/40">
-                Ocasiones Especiales
-              </h4>
-              <p className="text-sm text-white/60">Personalizamos para tu evento</p>
-            </div>
-          </div>
-        </div>
-      </motion.section>
 
-      {/* CTA Section */}
-      <motion.section
-        className="bg-background px-4 py-32 text-center sm:px-6 lg:px-8"
-        variants={fadeIn}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: '-100px' }}
-      >
-        <div className="mx-auto max-w-7xl">
-          <h2 className="font-[var(--font-titles)] mb-6 text-4xl font-bold uppercase tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            ¿Listo para comenzar?
-          </h2>
-          <p className="font-[var(--font-script)] mx-auto mb-12 max-w-2xl text-3xl text-foreground/90 sm:text-4xl">
-            Endulzá tu día con nuestras creaciones artesanales
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <Link to="/catalogo">
-              <Button
-                size="lg"
-                className="bg-brand-violet text-white hover:bg-brand-violet/90 px-12 h-14 text-lg"
-              >
-                Ver Catálogo
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Footer */}
-      <motion.footer
-        className="bg-black px-4 pb-0 pt-24 text-white sm:px-6 lg:px-8"
-        variants={fadeIn}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: '-100px' }}
-      >
-        <div className="mx-auto mb-16 grid max-w-7xl gap-16 lg:grid-cols-[2fr_1fr_1.5fr]">
-          <div>
-            <div className="mb-8 flex items-center gap-4">
-              <img src="/logo.svg" alt="Inquieta Dulzura" className="h-14 w-auto" />
-              <h3 className="font-[var(--font-titles)] text-3xl font-bold uppercase tracking-tight">
-                Inquieta Dulzura
-              </h3>
-            </div>
-            <p className="text-base text-white/70">
-              Pastelería artesanal desde 2024. Creamos momentos dulces para tus ocasiones más
-              especiales.
-            </p>
-          </div>
-          <div>
-            <h4 className="font-[var(--font-titles)] mb-6 text-xs font-bold uppercase tracking-[3px] text-white/40">
-              Navegación
-            </h4>
-            <ul className="space-y-3">
-              <li>
+            <div className="flex flex-col gap-5 lg:col-span-7">
+              <span className="text-xs font-medium uppercase tracking-[0.2em] text-mint">
+                Nuestro obrador
+              </span>
+              <p className="max-w-2xl text-lg leading-relaxed text-cream/90">
+                Creemos en la pastelería sin apuros. Cada pieza sale de nuestro obrador con manteca
+                de primera calidad, huevos de campo y frutas de estación seleccionadas a mano.
+              </p>
+              <blockquote className="font-display text-2xl italic leading-snug text-mint">
+                “Hornear es transformar ingredientes simples en pequeños momentos de calma.”
+              </blockquote>
+              <div className="pt-2">
                 <Link
                   to="/catalogo"
-                  className="text-sm text-white/60 no-underline transition-all hover:pl-1 hover:text-white"
+                  className="inline-flex rounded-xl border border-cream/70 px-6 py-3.5 text-sm font-medium text-cream no-underline transition-colors hover:bg-cream hover:text-plum active:scale-95"
                 >
-                  Catálogo
+                  Ver el catálogo
                 </Link>
-              </li>
-              <li>
-                <Link
-                  to="/login"
-                  className="text-sm text-white/60 no-underline transition-all hover:pl-1 hover:text-white"
-                >
-                  Iniciar Sesión
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-[var(--font-titles)] mb-6 text-xs font-bold uppercase tracking-[3px] text-white/40">
-              Contacto
-            </h4>
-            <ul className="space-y-3">
-              <li className="flex items-center gap-3 text-sm text-white/70">
-                <InstagramIcon size={18} className="shrink-0" />
-                <span>@inquietadulzura</span>
-              </li>
-              <li className="flex items-center gap-3 text-sm text-white/70">
-                <WhatsAppIcon size={18} className="shrink-0" />
-                <span>WhatsApp</span>
-              </li>
-              <li className="flex items-center gap-3 text-sm text-white/70">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="shrink-0"
-                >
-                  <rect
-                    x="2"
-                    y="4"
-                    width="20"
-                    height="16"
-                    rx="2"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                  <path
-                    d="M22 7L12 13L2 7"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <a
-                  href="mailto:info@inquietadulzura.com"
-                  className="text-white/70 no-underline transition-all hover:text-white"
-                >
-                  info@inquietadulzura.com
-                </a>
-              </li>
-            </ul>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="border-t border-white/10 py-6 text-center">
-          <p className="text-xs tracking-[1px] text-white/30">
-            &copy; 2024 Inquieta Dulzura. Todos los derechos reservados. | Diseñado con ❤️
+      </motion.section>
+
+      {/* Editorial photo band */}
+      <motion.section
+        className="mx-auto max-w-7xl px-6 pt-16 md:px-8"
+        variants={fadeIn}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: '-80px' }}
+      >
+        <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">
+            Recién salido del horno
+          </h2>
+          <p className="max-w-sm text-sm leading-relaxed text-ink-soft">
+            Un vistazo a lo que preparamos cada mañana en el obrador.
           </p>
         </div>
-      </motion.footer>
-    </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+          <figure className="sm:col-span-6">
+            <div className="aspect-[16/9] overflow-hidden rounded-xl bg-cream-deep">
+              <img
+                src="/editorial-platter.jpg"
+                alt="Variedad de piezas recién horneadas"
+                loading="lazy"
+                className="size-full object-cover transition-transform duration-500 hover:scale-[1.02]"
+              />
+            </div>
+            <figcaption className="mt-3 text-xs uppercase tracking-[0.15em] text-ink-soft">
+              Laminados del día
+            </figcaption>
+          </figure>
+
+          <figure className="sm:col-span-3">
+            <div className="aspect-square overflow-hidden rounded-xl bg-cream-deep">
+              <img
+                src="/editorial-tart.jpg"
+                alt="Tarta de estación"
+                loading="lazy"
+                className="size-full object-cover transition-transform duration-500 hover:scale-[1.02]"
+              />
+            </div>
+            <figcaption className="mt-3 text-xs uppercase tracking-[0.15em] text-ink-soft">
+              Tartas de estación
+            </figcaption>
+          </figure>
+
+          <figure className="sm:col-span-3">
+            <div className="aspect-square overflow-hidden rounded-xl bg-cream-deep">
+              <img
+                src="/editorial-macarons.jpg"
+                alt="Caja de macarons de regalo"
+                loading="lazy"
+                className="size-full object-cover transition-transform duration-500 hover:scale-[1.02]"
+              />
+            </div>
+            <figcaption className="mt-3 text-xs uppercase tracking-[0.15em] text-ink-soft">
+              Cajas de regalo
+            </figcaption>
+          </figure>
+        </div>
+      </motion.section>
+
+      {/* Pillars */}
+      <section className="mx-auto max-w-7xl px-6 py-12 md:px-8">
+        <motion.div
+          className="grid grid-cols-1 gap-6 md:grid-cols-3"
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-80px' }}
+        >
+          {PILLARS.map((pillar) => (
+            <motion.article
+              key={pillar.title}
+              variants={fadeUp}
+              className="flex flex-col gap-4 rounded-xl bg-white p-8 shadow-[0_8px_24px_rgba(58,39,74,0.06)]"
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-mint/40">
+                <pillar.icon className="size-6 text-mint-ink" />
+              </span>
+              <h3 className="font-display text-xl text-ink">{pillar.title}</h3>
+              <p className="text-sm leading-relaxed text-ink-soft">{pillar.description}</p>
+            </motion.article>
+          ))}
+        </motion.div>
+      </section>
+
+      {/* Closing CTA */}
+      <motion.section
+        className="mx-auto max-w-7xl px-6 py-20 text-center md:px-8 lg:py-28"
+        variants={fadeIn}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: '-100px' }}
+      >
+        <h2 className="font-display mx-auto mb-6 max-w-2xl text-3xl leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl">
+          ¿Listo para endulzar tu día?
+        </h2>
+        <p className="mx-auto mb-10 max-w-xl text-lg leading-relaxed text-ink-soft">
+          Mirá el catálogo completo y armá tu pedido en pocos minutos.
+        </p>
+        <Link
+          to="/catalogo"
+          className="inline-flex items-center gap-2 rounded-xl bg-lavender-deep px-8 py-4 text-sm font-medium text-cream no-underline transition-colors hover:bg-plum active:scale-95"
+        >
+          <Cookie className="size-4" />
+          Ver catálogo
+        </Link>
+      </motion.section>
+    </PublicLayout>
   );
 };
 

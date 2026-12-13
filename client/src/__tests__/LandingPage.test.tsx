@@ -1,95 +1,132 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import LandingPage from '../LandingPage';
+import { CartProvider } from '../contexts/CartContext';
 
-// Mock AuthContext — unauthenticated by default
-vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({
-    user: null,
-    isAuthenticated: false,
-    loading: false,
-  }),
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+const mockProductos = vi.hoisted(() => [
+  {
+    id: 1,
+    categoria_id: 1,
+    nombre: 'Torta de Chocolate',
+    descripcion: 'Bizcocho húmedo con ganache.',
+    precio: 18500,
+    stock: 5,
+    activo: true,
+  },
+  {
+    id: 2,
+    categoria_id: 2,
+    nombre: 'Tarta de Limón',
+    descripcion: 'Curd cítrico y merengue suizo.',
+    precio: 14200,
+    stock: 3,
+    activo: true,
+  },
+  {
+    id: 3,
+    categoria_id: 3,
+    nombre: 'Caja de Macarons',
+    descripcion: 'Selección de seis sabores.',
+    precio: 12800,
+    stock: 0,
+    activo: true,
+  },
+]);
+
+vi.mock('../services/api', () => ({
+  default: {
+    getProductos: vi.fn().mockResolvedValue({ data: mockProductos }),
+  },
 }));
 
 const renderLandingPage = () => {
   return render(
     <BrowserRouter>
-      <LandingPage />
+      <CartProvider>
+        <LandingPage />
+      </CartProvider>
     </BrowserRouter>,
   );
 };
 
 describe('LandingPage Component', () => {
-  it('renders the brand name at least once', () => {
+  it('renders the brand name in the header and footer', () => {
     renderLandingPage();
     const brandElements = screen.getAllByText('Inquieta Dulzura');
-    expect(brandElements.length).toBeGreaterThanOrEqual(1);
+    expect(brandElements.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('renders the tagline "Pastelería Boutique"', () => {
-    renderLandingPage();
-    expect(screen.getByText('Pastelería Boutique')).toBeInTheDocument();
+  it('keeps the official logo in the header and footer', () => {
+    const { container } = renderLandingPage();
+    const logos = container.querySelectorAll('img[src="/logo.svg"]');
+    expect(logos).toHaveLength(2);
   });
 
-  it('renders hero description text', () => {
+  it('renders the hero eyebrow and headline', () => {
     renderLandingPage();
-    expect(screen.getByText(/Endulzando momentos, creando recuerdos/)).toBeInTheDocument();
+    expect(screen.getByText('Pastelería artesanal')).toBeInTheDocument();
+    expect(screen.getByText('Dulzura hecha a mano, todos los días')).toBeInTheDocument();
   });
 
-  it('renders "Ver Catálogo" buttons linked to /catalogo', () => {
+  it('links the hero and closing CTAs to the catalog', () => {
     renderLandingPage();
-    const ctaLinks = screen.getAllByText('Ver Catálogo');
-    expect(ctaLinks.length).toBeGreaterThanOrEqual(1);
+    const ctaLinks = screen.getAllByText('Ver catálogo');
+    expect(ctaLinks.length).toBeGreaterThanOrEqual(2);
     for (const link of ctaLinks) {
       expect(link.closest('a')).toHaveAttribute('href', '/catalogo');
     }
   });
 
-  it('renders the specialities section title', () => {
+  it('renders the featured products coming from the API', async () => {
     renderLandingPage();
-    expect(screen.getByText('Nuestras Especialidades')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Favoritos de la semana')).toBeInTheDocument();
+      expect(screen.getByText('Torta de Chocolate')).toBeInTheDocument();
+      expect(screen.getByText('Tarta de Limón')).toBeInTheDocument();
+      expect(screen.getByText('Caja de Macarons')).toBeInTheDocument();
+    });
   });
 
-  it('renders all four category names', () => {
+  it('formats product prices in ARS', async () => {
     renderLandingPage();
-    expect(screen.getByText('Tortas')).toBeInTheDocument();
-    expect(screen.getByText('Panes')).toBeInTheDocument();
-    expect(screen.getByText('Cookies')).toBeInTheDocument();
-    expect(screen.getByText('Postres')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/18\.500/)).toBeInTheDocument();
+    });
   });
 
-  it('renders info bar with product focus', () => {
+  it('disables "Agregar" for products without stock', async () => {
     renderLandingPage();
-    expect(screen.getByText('Ingredientes Frescos')).toBeInTheDocument();
-    expect(screen.getByText('Elaboración Artesanal')).toBeInTheDocument();
-    expect(screen.getByText('Ocasiones Especiales')).toBeInTheDocument();
+    await waitFor(() => {
+      const cards = screen.getAllByRole('article');
+      const macaronsCard = cards.find((card) => card.textContent?.includes('Caja de Macarons'));
+      const addButton = macaronsCard?.querySelector('button');
+      expect(addButton).toBeDisabled();
+    });
   });
 
-  it('renders CTA section title "¿Listo para comenzar?"', () => {
+  it('renders the three brand pillars', () => {
     renderLandingPage();
-    expect(screen.getByText('¿Listo para comenzar?')).toBeInTheDocument();
+    expect(screen.getByText('Ingredientes frescos')).toBeInTheDocument();
+    expect(screen.getByText('Elaboración artesanal')).toBeInTheDocument();
+    expect(screen.getByText('Ocasiones especiales')).toBeInTheDocument();
   });
 
-  it('renders footer with brand name', () => {
+  it('renders the about strip quote', () => {
     renderLandingPage();
-    const footers = screen.getAllByText('Inquieta Dulzura');
-    // At least one is in the footer area (not the hero)
-    expect(footers.length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByText(
+        '“Hornear es transformar ingredientes simples en pequeños momentos de calma.”',
+      ),
+    ).toBeInTheDocument();
   });
 
-  it('renders footer navigation links without register CTA', () => {
-    renderLandingPage();
-    expect(screen.getByText('Catálogo')).toBeInTheDocument();
-    expect(screen.getByText('Iniciar Sesión')).toBeInTheDocument();
-    expect(screen.queryByText('Registrarse')).not.toBeInTheDocument();
-  });
-
-  it('renders footer contact information', () => {
+  it('renders footer contact information without register CTA', () => {
     renderLandingPage();
     expect(screen.getByText(/info@inquietadulzura/)).toBeInTheDocument();
     expect(screen.getByText('@inquietadulzura')).toBeInTheDocument();
     expect(screen.getByText('WhatsApp')).toBeInTheDocument();
+    expect(screen.getByText('Iniciar sesión')).toBeInTheDocument();
+    expect(screen.queryByText('Registrarse')).not.toBeInTheDocument();
   });
 });

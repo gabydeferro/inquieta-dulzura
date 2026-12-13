@@ -1,12 +1,9 @@
 import { ReactNode, useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from './lib/animations';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Cake, PackageOpen, Sparkles } from 'lucide-react';
-import { WhatsAppIcon } from './components/SocialIcons';
+import { useCart } from './contexts/CartContext';
+import PublicLayout from './components/PublicLayout';
+import { Cake, PackageOpen, Sparkles } from 'lucide-react';
 import apiService from './services/api';
 
 // Interfaces que coinciden con los DTOs del backend
@@ -23,19 +20,37 @@ interface ProductoDTO {
   nombre: string;
   descripcion?: string;
   precio: number;
-  // Opcional: añadir más campos si se quieren mostrar, como 'sku' o 'costo'
-  // AÑADIR campo categoriaNombre para facilitar la visualización
+  stock?: number;
+  activo?: boolean;
+  imagen_url?: string;
   categoriaNombre?: string;
-  imagen?: string; // Placeholder, la API de productos aún no sirve imágenes
 }
+
+const formatPrice = (value: number): string =>
+  new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    maximumFractionDigits: 0,
+  }).format(value);
+
+const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
 const Catalogo = (): ReactNode => {
   const { fadeUp, fadeIn, staggerContainer } = useReducedMotion();
+  const { dispatch } = useCart();
   const [productos, setProductos] = useState<ProductoDTO[]>([]);
   const [categorias, setCategorias] = useState<CategoriaDTO[]>([]);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<number | 'todas'>('todas');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const mapearCategorias = (lista: ProductoDTO[], cats: CategoriaDTO[]): ProductoDTO[] => {
+    const categoriasMap = new Map(cats.map((c) => [c.id, c.nombre]));
+    return lista.map((p) => ({
+      ...p,
+      categoriaNombre: categoriasMap.get(p.categoria_id) || 'Sin categoría',
+    }));
+  };
 
   useEffect(() => {
     const cargarDatosIniciales = async () => {
@@ -43,24 +58,16 @@ const Catalogo = (): ReactNode => {
         setLoading(true);
         setError(null);
 
-        // Cargar categorías y productos en paralelo
         const [categoriasRes, productosRes] = await Promise.all([
           apiService.getCategorias<CategoriaDTO[]>(),
           apiService.getProductos<ProductoDTO[]>(),
         ]);
 
-        // Mapear nombres de categoría a productos
-        const categoriasMap = new Map(categoriasRes.data.map((c) => [c.id, c.nombre]));
-        const productosConCategoria = productosRes.data.map((p) => ({
-          ...p,
-          categoriaNombre: categoriasMap.get(p.categoria_id) || 'Sin categoría',
-        }));
-
         setCategorias(categoriasRes.data);
-        setProductos(productosConCategoria);
+        setProductos(mapearCategorias(productosRes.data, categoriasRes.data));
       } catch (err) {
         console.error('Error al cargar datos iniciales:', err);
-        setError('No se pudieron cargar los productos. Inténtalo de nuevo más tarde.');
+        setError('No se pudieron cargar los productos. Intentalo de nuevo más tarde.');
       } finally {
         setLoading(false);
       }
@@ -74,21 +81,12 @@ const Catalogo = (): ReactNode => {
     setLoading(true);
     setError(null);
     try {
-      let productosRes;
-      if (id === 'todas') {
-        productosRes = await apiService.getProductos<ProductoDTO[]>();
-      } else {
-        productosRes = await apiService.getProductosByCategoria<ProductoDTO[]>(id);
-      }
+      const productosRes =
+        id === 'todas'
+          ? await apiService.getProductos<ProductoDTO[]>()
+          : await apiService.getProductosByCategoria<ProductoDTO[]>(id);
 
-      // Mapear nombres de categoría a productos
-      const categoriasMap = new Map(categorias.map((c) => [c.id, c.nombre]));
-      const productosConCategoria = productosRes.data.map((p) => ({
-        ...p,
-        categoriaNombre: categoriasMap.get(p.categoria_id) || 'Sin categoría',
-      }));
-
-      setProductos(productosConCategoria);
+      setProductos(mapearCategorias(productosRes.data, categorias));
     } catch (err) {
       console.error(`Error al filtrar por categoría ${id}:`, err);
       setError('Error al filtrar los productos.');
@@ -97,145 +95,205 @@ const Catalogo = (): ReactNode => {
     }
   };
 
-  const categoriasFiltro = [{ id: 'todas', nombre: 'Todas' }, ...categorias];
+  const handleAgregar = (producto: ProductoDTO) => {
+    dispatch({
+      type: 'ADD_ITEM',
+      payload: {
+        producto_id: producto.id,
+        nombre: producto.nombre,
+        precio: producto.precio,
+        stock_disponible: producto.stock ?? 999,
+        imagen: producto.imagen_url,
+      },
+    });
+  };
+
+  const categoriasFiltro: { id: number | 'todas'; nombre: string }[] = [
+    { id: 'todas', nombre: 'Todas' },
+    ...categorias.map((c) => ({ id: c.id, nombre: c.nombre })),
+  ];
 
   return (
-    <div className="bg-background">
-      <motion.header
-        className="bg-background px-4 py-16 text-center sm:px-6 lg:px-8"
+    <PublicLayout>
+      {/* Page header */}
+      <motion.section
+        className="mx-auto max-w-7xl px-6 pb-10 pt-14 md:px-8 lg:pt-20"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
       >
-        <div className="mx-auto max-w-7xl">
-          <Link
-            to="/"
-            className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground/80 no-underline transition-opacity hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" />
-            Volver al inicio
-          </Link>
-          <h1 className="mb-2 mt-4 text-3xl font-bold text-foreground sm:text-4xl">
-            <Cake className="mr-2 inline-block size-8 align-middle text-brand-violet" />
-            Nuestro Catálogo
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            Descubre todos nuestros productos artesanales
-          </p>
-        </div>
-      </motion.header>
+        <span className="text-xs font-medium uppercase tracking-[0.2em] text-lavender-deep">
+          Catálogo
+        </span>
+        <h1 className="font-display mt-3 max-w-2xl text-4xl leading-[1.05] tracking-tight text-ink sm:text-5xl">
+          Nuestro catálogo
+        </h1>
+        <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft">
+          Tortas, tartas y laminados elaborados en pequeños lotes diarios. Elegí tus favoritos y
+          armá el pedido.
+        </p>
+      </motion.section>
 
-      <section className="sticky top-0 z-30 border-b bg-card px-4 py-4 shadow-sm sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-wrap justify-center gap-2">
-            {categoriasFiltro.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => handleFiltroClick(cat.id === 'todas' ? 'todas' : Number(cat.id))}
-                className={`rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition-all ${
-                  categoriaSeleccionada === cat.id
-                    ? 'border-transparent bg-brand-violet text-white'
-                    : 'border-border text-muted-foreground hover:border-brand-violet hover:text-brand-violet dark:text-foreground/70 dark:hover:text-brand-violet'
-                }`}
-              >
-                {cat.nombre.charAt(0).toUpperCase() + cat.nombre.slice(1)}
-              </button>
-            ))}
+      {/* Category filters */}
+      <section className="sticky top-20 z-40 border-y border-line/70 bg-cream/95 backdrop-blur">
+        <div className="mx-auto max-w-7xl px-6 py-4 md:px-8">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoría">
+            {categoriasFiltro.map((cat) => {
+              const activa = categoriaSeleccionada === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleFiltroClick(cat.id)}
+                  aria-pressed={activa}
+                  className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors active:scale-95 ${
+                    activa
+                      ? 'border-transparent bg-plum text-cream'
+                      : 'border-line text-ink-soft hover:border-lavender-deep hover:text-lavender-deep'
+                  }`}
+                >
+                  {capitalize(cat.nombre)}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <section className="px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          {loading ? (
-            <div className="py-16 text-center text-muted-foreground">Cargando catálogo...</div>
-          ) : error ? (
-            <div className="py-16 text-center text-destructive">{error}</div>
-          ) : (
-            <>
-              <motion.div
-                className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                variants={staggerContainer}
-                initial="hidden"
-                animate="visible"
+      {/* Product grid */}
+      <section className="mx-auto max-w-7xl px-6 py-12 md:px-8">
+        {loading ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="animate-pulse overflow-hidden rounded-xl bg-white shadow-[0_8px_24px_rgba(58,39,74,0.06)]"
               >
-                {productos.map((producto) => (
-                  <motion.div key={producto.id} variants={fadeUp} layout>
-                    <Card className="overflow-hidden transition-transform duration-500 hover:-translate-y-3 hover:shadow-xl">
-                      <div className="flex h-48 items-center justify-center bg-gradient-to-br from-amber-100 to-amber-200 dark:from-amber-900/30 dark:to-amber-800/30">
-                        <Cake className="size-16 text-foreground/20" />
+                <div className="aspect-square bg-cream-deep" />
+                <div className="space-y-3 p-6">
+                  <div className="h-3 w-1/3 rounded bg-cream-deep" />
+                  <div className="h-4 w-2/3 rounded bg-cream-deep" />
+                  <div className="h-3 w-full rounded bg-cream-deep" />
+                  <div className="h-9 w-1/3 rounded bg-cream-deep" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <p className="text-ink-soft">{error}</p>
+            <button
+              type="button"
+              onClick={() => handleFiltroClick(categoriaSeleccionada)}
+              className="rounded-xl border border-lavender-deep px-5 py-2.5 text-sm font-medium text-lavender-deep transition-colors hover:bg-cream-deep active:scale-95"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : productos.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-16 text-center text-ink-soft">
+            <PackageOpen className="size-12 text-lavender/50" />
+            <p className="text-lg">No hay productos en esta categoría</p>
+          </div>
+        ) : (
+          <motion.div
+            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
+          >
+            {productos.map((producto) => {
+              const sinStock = producto.stock === 0;
+              return (
+                <motion.article
+                  key={producto.id}
+                  variants={fadeUp}
+                  layout
+                  className="flex flex-col overflow-hidden rounded-xl bg-white shadow-[0_8px_24px_rgba(58,39,74,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(58,39,74,0.10)]"
+                >
+                  <div className="relative aspect-square overflow-hidden bg-cream-deep">
+                    {producto.imagen_url ? (
+                      <img
+                        src={producto.imagen_url}
+                        alt={producto.nombre}
+                        loading="lazy"
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex size-full items-center justify-center">
+                        <Cake className="size-16 text-lavender/50" />
                       </div>
-                      <CardContent className="p-4">
-                        <Badge
-                          variant="secondary"
-                          className="mb-2 bg-brand-accent text-xs font-semibold uppercase text-foreground dark:bg-brand-accent/40"
-                        >
-                          {producto.categoriaNombre}
-                        </Badge>
-                        <h3 className="text-lg font-semibold text-foreground">{producto.nombre}</h3>
-                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    )}
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-6">
+                    <div>
+                      <span className="text-[11px] font-medium uppercase tracking-[0.15em] text-lavender-deep">
+                        {producto.categoriaNombre}
+                      </span>
+                      <h2 className="font-display mb-1 mt-1 text-xl text-ink">{producto.nombre}</h2>
+                      {producto.descripcion && (
+                        <p className="line-clamp-2 text-sm leading-relaxed text-ink-soft">
                           {producto.descripcion}
                         </p>
-                        <div className="mt-4 flex items-center justify-between border-t pt-4 dark:border-border">
-                          <span className="font-[var(--font-titles)] text-xl font-bold text-foreground">
-                            ${producto.precio ? Number(producto.precio).toFixed(2) : '0.00'}
-                          </span>
-                          <Button
-                            size="sm"
-                            className="bg-brand-violet text-white hover:bg-brand-violet/90"
-                          >
-                            Consultar
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </motion.div>
-              <motion.div
-                variants={fadeIn}
-                initial="hidden"
-                animate={productos.length === 0 ? 'visible' : 'hidden'}
-              >
-                {productos.length === 0 && (
-                  <div className="flex flex-col items-center gap-3 py-16 text-center text-muted-foreground">
-                    <PackageOpen className="size-12" />
-                    <p className="text-lg">No hay productos en esta categoría</p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="text-base font-semibold text-ink">
+                        {formatPrice(producto.precio)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleAgregar(producto)}
+                        disabled={sinStock}
+                        className="rounded-xl border border-lavender-deep px-4 py-2 text-sm font-medium text-lavender-deep transition-colors hover:bg-cream-deep active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {sinStock ? 'Sin stock' : 'Agregar'}
+                      </button>
+                    </div>
                   </div>
-                )}
-              </motion.div>
-            </>
-          )}
-        </div>
+                </motion.article>
+              );
+            })}
+          </motion.div>
+        )}
       </section>
 
+      {/* Closing CTA */}
       <motion.section
-        className="bg-gradient-to-br from-brand-violet to-purple-900 px-4 py-16 text-center text-white sm:px-6 lg:px-8"
+        className="my-12 bg-plum px-6 py-16 text-cream md:px-8 lg:py-20"
         variants={fadeIn}
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true }}
       >
-        <div className="mx-auto max-w-7xl">
-          <Sparkles className="mx-auto mb-6 size-12 text-white/60" />
-          <h2 className="mb-4 text-3xl font-bold sm:text-4xl">¿Tenés un evento especial?</h2>
-          <p className="mb-8 text-lg text-white/90">
-            Contanos tus ideas y preparamos algo único para vos
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <a href="mailto:info@inquietadulzura.com">
-              <Button size="lg" className="bg-white text-brand-violet hover:bg-white/90">
-                Pedir presupuesto
-              </Button>
+        <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3">
+            <Sparkles className="size-8 text-mint" />
+            <h2 className="font-display max-w-xl text-3xl leading-tight tracking-tight sm:text-4xl">
+              ¿Tenés un evento especial?
+            </h2>
+            <p className="max-w-xl text-lg leading-relaxed text-cream/90">
+              Contanos tu idea y preparamos algo único: tortas de autor, mesas dulces y cajas de
+              regalo.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <a
+              href="mailto:info@inquietadulzura.com"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-cream px-6 py-3.5 text-sm font-medium text-plum no-underline transition-colors hover:bg-white active:scale-95"
+            >
+              Pedir presupuesto
             </a>
-            <Button size="lg" className="bg-white text-brand-violet hover:bg-white/90">
-              <WhatsAppIcon size={18} className="mr-2" />
-              Contactanos por WhatsApp
-            </Button>
+            <span className="text-sm text-cream/80">
+              También nos encontrás por WhatsApp e Instagram.
+            </span>
           </div>
         </div>
       </motion.section>
-    </div>
+    </PublicLayout>
   );
 };
 

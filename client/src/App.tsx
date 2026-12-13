@@ -140,6 +140,23 @@ function AnimatedRoutes() {
   );
 }
 
+function AppShell() {
+  const { pathname } = useLocation();
+  const isPublicPage =
+    pathname === '/' || pathname === '/catalogo';
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {!isPublicPage && <Navbar />}
+      <Notification />
+      <ConfirmModal />
+      <main className={isPublicPage ? 'flex-1' : 'flex-1 px-4 py-6 sm:px-6 lg:px-8'}>
+        <AnimatedRoutes />
+      </main>
+    </div>
+  );
+}
+
 function App() {
   return (
     <ThemeProvider defaultTheme="light">
@@ -149,14 +166,7 @@ function App() {
             <CartProvider>
               <BrowserRouter>
                 <ScrollToTop />
-                <div className="flex min-h-screen flex-col">
-                  <Navbar />
-                  <Notification />
-                  <ConfirmModal />
-                  <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-                    <AnimatedRoutes />
-                  </main>
-                </div>
+                <AppShell />
               </BrowserRouter>
             </CartProvider>
           </ConfirmProvider>
