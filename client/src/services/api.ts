@@ -5,6 +5,7 @@ import { VentaResponse, VentaCreateInput, VentaHistorial } from '../types/Venta'
 import { Producto, ProductoReceta, RecetaProducto } from '../types/Producto';
 import { CreatePagoDTO, PagoResponse } from '../types/Pago';
 import { Cliente, ClienteForm } from '../types/Cliente';
+import { PedidoPublicoInput, PedidoPublicoResponse } from '../types/PedidoPublico';
 
 export interface PaginatedResponse<T> {
   data: T[];
@@ -236,6 +237,13 @@ class ApiService {
 
   async createVenta(data: VentaCreateInput): Promise<AxiosResponse<VentaResponse>> {
     return this.post<VentaResponse>('/ventas', data);
+  }
+
+  // --- Pedidos públicos (catálogo web) ---
+  async crearPedidoPublico(
+    data: PedidoPublicoInput,
+  ): Promise<AxiosResponse<{ success: boolean; data: PedidoPublicoResponse }>> {
+    return this.post('/ventas/publica', data);
   }
 
   // --- Mercado Pago ---

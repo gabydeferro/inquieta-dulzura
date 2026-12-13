@@ -15,6 +15,8 @@ import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import LandingPage from './LandingPage';
 import Catalogo from './Catalogo';
+import Carrito from './Carrito';
+import Checkout from './Checkout';
 import Inventario from './Inventario';
 import Recetas from './Recetas';
 import Ventas from './Ventas';
@@ -38,6 +40,10 @@ function AnimatedRoutes() {
 
           {/* Ruta pública de catálogo */}
           <Route path="/catalogo" element={<Catalogo />} />
+
+          {/* Rutas públicas del carrito y checkout */}
+          <Route path="/carrito" element={<Carrito />} />
+          <Route path="/checkout" element={<Checkout />} />
 
           {/* Rutas públicas de autenticación */}
           <Route path="/login" element={<Login />} />
@@ -143,7 +149,10 @@ function AnimatedRoutes() {
 function AppShell() {
   const { pathname } = useLocation();
   const isPublicPage =
-    pathname === '/' || pathname === '/catalogo';
+    pathname === '/' ||
+    pathname === '/catalogo' ||
+    pathname === '/carrito' ||
+    pathname === '/checkout';
 
   return (
     <div className="flex min-h-screen flex-col">

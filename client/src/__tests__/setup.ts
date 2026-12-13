@@ -41,3 +41,6 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+
+// jsdom does not implement scrolling
+window.scrollTo = vi.fn();
