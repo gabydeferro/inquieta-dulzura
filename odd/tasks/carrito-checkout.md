@@ -1,6 +1,6 @@
 # Carrito + Checkout público
 
-Branch: pending (work on current branch unless user asks for a feature branch)
+Branch: refactor/remove-user-registration-server (nombre heredado; renombrar antes de publicar)
 Delivery: single-pr (local commits only; push/PR is a user decision)
 Test runner: root `npx vitest` for server tests; `cd client && node ..\node_modules\vitest\vitest.mjs run` for client tests
 
@@ -21,6 +21,8 @@ Test runner: root `npx vitest` for server tests; `cd client && node ..\node_modu
 - T5 (S4) — `PublicLayout` badge + rutas en `App.tsx`. Route: inline. ✅ done.
 - T6 (S5) — Tests de cliente, build, lint. Route: inline. ✅ Cliente 230/230 (con `--maxWorkers=4`; con paralelismo total Dashboard/Recetas flakean por timeout de carga, pasan aislados). Server 570/570. `vite build` OK. `tsc --noEmit` limpio salvo error preexistente de `Ingredientes.test.tsx`. ESLint 0 errores (warnings de mocks consistentes con tests existentes).
 
+Commits (work units): `98ddd86` landing + catálogo editorial y `PublicLayout`; `67b7b01` endpoint público `POST /api/ventas/publica`; `73840c8` carrito + checkout + este documento; `076c347` refresh del skill registry.
+
 ## Log
 
 - L1: "me gusto la landing + catalogo...continua con carrito y checkout"
@@ -29,3 +31,4 @@ Test runner: root `npx vitest` for server tests; `cd client && node ..\node_modu
 - L4: Limitación conocida documentada: cancelar una venta no devuelve el stock reservado (comportamiento preexistente del sistema); el admin ajusta stock desde Inventario. No se modifica `updateVentaStatus` para no afectar ventas MP pendientes.
 - L5: Fix del test de entrega sin dirección: el helper `buildValidInput` parseaba con zod (fallaba antes de llegar al servicio); ahora construye el input inválido directamente. 13/13 server tests pass.
 - L6: Cliente: `Carrito.tsx`, `Checkout.tsx`, `types/PedidoPublico.ts`, `apiService.crearPedidoPublico`, badge a `/carrito`, rutas públicas `/carrito` y `/checkout`. Tests nuevos 13/13 pass. `tsc --noEmit` solo muestra el error preexistente de `Ingredientes.test.tsx`. Se mockeó `window.scrollTo` en `setup.ts` (jsdom no lo implementa).
+- L7: Cierre de la entrega: el árbol tenía sin commitear también el rediseño editorial de landing/catálogo y las correcciones de navegación (Contacto → footer, Conócenos con `scroll-mt`). Se dividió en 4 commits por work unit, separando `App.tsx` entre el commit de páginas públicas (`AppShell`) y el de carrito/checkout (rutas). Verificación antes de commitear: server `pedido-publico.test.ts` 13/13; cliente Carrito/Checkout/LandingPage/Catalogo 34/34; `tsc --noEmit` solo el error preexistente de `Ingredientes.test.tsx`. Sin push ni PR (decisión del usuario).
