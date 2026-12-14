@@ -2,7 +2,7 @@
 
 Branch: `feat/admin-editorial-restyle` · Delivery: work-unit commits, single PR · Tests: `cd client && npx vitest run src/__tests__/Dashboard.test.tsx`
 
-Ongoing migration of the admin area onto the editorial design system already used by the public site (LandingPage, Catalogo, Carrito, Checkout, PublicLayout). Done: shell + Dashboard, Recetas, Inventario, Clientes, Ventas. Pending: Ingredientes, HistorialVentas, Categorias, ContenidoDigital, Login. Source of truth for the visual target: Stitch screen `projects/9113057689956601748/screens/9ef7ef48a2ae4f57a185c46067e0e3bc` ("Inquieta Dulzura — Panel de control"), generated on design system `assets/3cf62b8d8002479ea781b481a6c1a152`.
+Ongoing migration of the admin area onto the editorial design system already used by the public site (LandingPage, Catalogo, Carrito, Checkout, PublicLayout). Done: shell + Dashboard, Recetas, Inventario, Clientes, Ventas, Ingredientes. Pending: HistorialVentas, Categorias, ContenidoDigital, Login. Source of truth for the visual target: Stitch screen `projects/9113057689956601748/screens/9ef7ef48a2ae4f57a185c46067e0e3bc` ("Inquieta Dulzura — Panel de control"), generated on design system `assets/3cf62b8d8002479ea781b481a6c1a152`.
 
 ## Specs
 
@@ -35,7 +35,11 @@ Ongoing migration of the admin area onto the editorial design system already use
 - **S26** The POS wire contract is untouched: `ProductSearch`/`CartSummary`/`PaymentSelector` are rendered as-is with the same props, `getVentas`/`createVenta`/`createMPPreference` calls, `ventaCreateSchema` validation, the MP return-URL notifications, the visibility auto-refresh, the error banner, and the `Cargando ventas...` loading state.
 - **S27** Sales history cards keep every field: "Venta #N", formatted date, "Cliente", "Método de Pago", "Estado", "Productos (N)" and the per-line `cantidadx nombre` + `$N.NN` subtotal. `Ventas.test.tsx` stays untouched and green (10/10).
 
-Risk: none. `PaymentSelector`, `CartSummary` and `ProductSearch` are not modified, so the payment and cart contracts other screens' tests depend on stay byte-identical; no data, auth, public-contract or concurrency change.
+- **S28** The `/ingredientes` screen renders on the editorial tokens: Playfair `font-medium` title "Ingredientes" with a lilac icon badge, the subtitle "Gestión de ingredientes de la pastelería", a plum "Nuevo Ingrediente" action, and a two-panel summary strip ("Total", "Activos").
+- **S29** The ingredient table sits inside a white line-bordered panel with a cream-deep header row, uppercase tracking-wider column labels, a lilac unit badge per row, `$N.NN` cost in `font-display tabular-nums`, em-dash placeholders, and the edit/delete icon actions with their `title` attributes.
+- **S30** The create/edit dialog keeps its full form contract: "Nombre *", "Descripción", "Unidad de Medida" select, "Costo Unitario", per-field schema errors, the "Editar Ingrediente"/"Nuevo Ingrediente" titles, "Cancelar"/"Actualizar"/"Crear" actions, and the unchanged `create`/`update`/`delete` payloads. `Ingredientes.test.tsx` stays untouched and green (13/13), including the required-for-empty-name and positive-cost validation cases.
+
+Risk: none. Only presentational markup changed; the schema imports, confirm dialog, notifications and API payloads are byte-identical, and the untouched 13-case suite pins the behavior.
 
 ## Tasks
 
@@ -47,6 +51,7 @@ Risk: none. `PaymentSelector`, `CartSummary` and `ProductSearch` are not modifie
 - [x] T6 Restyle `Inventario.tsx` on the editorial system without touching `Inventario.test.tsx` — S19-S21 · tests GREEN 10/10 before and after (same RED reasoning as T5)
 - [x] T7 Close the `Clientes.tsx` coverage gap and restyle it — S22-S24 · `Clientes.test.tsx` written first, GREEN 11/11 against the OLD component (baseline), then GREEN 11/11 after the restyle
 - [x] T8 Restyle `Ventas.tsx` on the editorial system without touching `Ventas.test.tsx` — S25-S27 · tests baseline GREEN 10/10 before and after (same RED reasoning as T5; the child POS components are the contract)
+- [x] T9 Restyle `Ingredientes.tsx` on the editorial system without touching `Ingredientes.test.tsx` — S28-S30 · tests GREEN 13/13 before and after (same RED reasoning as T5)
 
 ## Log
 
@@ -67,3 +72,4 @@ Risk: none. `PaymentSelector`, `CartSummary` and `ProductSearch` are not modifie
 - **L15** `Clientes.tsx` had NO test file. Wrote `Clientes.test.tsx` (11 cases) and ran it against the untouched component first: 11/11 green, so the baseline is the contract. First draft failed `tsc` on the axios mock cast (`{ data: {...} as unknown as AxiosResponse }` produced `{ data: AxiosResponse }`); fixed by casting the whole helper to `AxiosResponse<PaginatedResponse<Cliente>>`.
 - **L16** Clientes verification: tsc clean, eslint 0 errors (2 pre-existing warnings), prettier clean, build OK, Clientes + Inventario + Recetas + Dashboard + AdminLayout 62/62 green.
 - **L17** Ventas note: `ProductSearch`, `CartSummary` and `PaymentSelector` were left byte-identical on purpose — the suite reaches the POS through their accessible names ("Método de Pago", "Carrito vacío", "Confirmar Venta", "N items"), so only the `Ventas.tsx` wrapper was rewritten. `Card*` was dropped for the panel treatment; the history card label stays "Método de Pago" exactly as before. Verification: tsc clean, eslint 0 errors (1 pre-existing `set-state-in-effect` warning), prettier clean after `--write`, build OK, full client suite 248/248 across 29 files.
+- **L18** Ingredientes note: the suite pins the subtitle via `/Gestión de Ingredientes/i`, the `title="Editar"`/`title="Eliminar"` accessible names, `$1.20`/`$0.80` two-decimal costs, the `Nombre *` and `Costo Unitario` labels, and the schema messages ("Nombre is required", "Costo unitario must be positive"), so all of those were preserved verbatim. No loading state was added on purpose: the suite asserts the table right after mount, so a new `Cargando...` branch would have shifted the empty-state path. Verification: tsc clean, eslint 0 errors (2 pre-existing warnings), prettier unchanged, build OK, full client suite 248/248 across 29 files.
