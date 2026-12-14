@@ -113,7 +113,7 @@ describe('Ingredientes Component', () => {
     });
 
     const nombreInput = screen.getByLabelText(/Nombre \*/i);
-    const unidadMedidaSelect = screen.getByRole('combobox');
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
     const costoUnitarioInput = screen.getByLabelText(/Costo Unitario/i);
 
     await user.clear(nombreInput);
