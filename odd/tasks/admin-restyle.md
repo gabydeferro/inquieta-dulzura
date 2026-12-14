@@ -24,6 +24,9 @@ First slice of moving the admin area onto the editorial design system already us
 - **S16** The detail dialog keeps every current field and section: description, time, portions, the full ingredient list with quantities, the numbered instructions split by line, the linked products block, and the "Imprimir Receta" action.
 - **S17** The create/edit dialog keeps its form contract: labels "Nombre *", "Tiempo de Preparación (min)", "Porciones", "Descripción *", "Instrucciones", the ingredient select + quantity + "Agregar" flow, the editable ingredient list, "Cancelar" and "Guardar Receta", plus the existing validation messages and API payloads (`createReceta` / `updateReceta`).
 - **S18** `Recetas.test.tsx` stays untouched and green (22/22): the screen keeps every accessible name, label and notification string the suite asserts.
+- **S19** The `/inventario` screen renders on the editorial tokens: Playfair `font-medium` title "Inventario de Productos" with a lilac icon badge, the subtitle "Gestión de productos y stock", a plum "Nuevo Producto" action, a summary strip (product count + "requieren reposición" count) and product cards as white line-bordered panels with a lilac accent.
+- **S20** Product cards keep the existing data contract: name, description, SKU badge, price rendered as `$N.NN` with two decimals, optional cost, stock line "N unidad" plus "Mín: N", the "Stock bajo" badge when stock is at or under the minimum, the warning accent for low/empty stock, and the edit/delete actions with their `title` attributes.
+- **S21** The product dialog keeps its full form contract: labels "Nombre *", "SKU", "Categoría *", "Descripción", "Precio *", "Costo", "Cantidad Disponible *", "Cantidad Mínima *", "Unidad", the "Editar Producto"/"Nuevo Producto" titles, "Cancelar"/"Actualizar"/"Crear" actions, the recipe-linking block when editing, and the unchanged `create`/`update` payloads. `Inventario.test.tsx` stays untouched and green (10/10).
 
 Risk: none (presentational only; no data, auth, contract or concurrency change).
 
@@ -34,6 +37,7 @@ Risk: none (presentational only; no data, auth, contract or concurrency change).
 - [x] T3 Wire the shell in `App.tsx` for the nine admin routes only — S1, S13
 - [x] T4 Update `__tests__/Dashboard.test.tsx` to the new UI — S14 · RED observed before T2, GREEN after
 - [x] T5 Restyle `Recetas.tsx` on the editorial system without touching `Recetas.test.tsx` — S15-S18 · tests baseline GREEN 22/22 before and after (RED not applicable: the existing suite already pins the contract that had to be preserved)
+- [x] T6 Restyle `Inventario.tsx` on the editorial system without touching `Inventario.test.tsx` — S19-S21 · tests GREEN 10/10 before and after (same RED reasoning as T5)
 
 ## Log
 
@@ -49,3 +53,5 @@ Risk: none (presentational only; no data, auth, contract or concurrency change).
 - **L10** (user, verbatim) "vamos con recetas" — starts the second slice.
 - **L11** `Recetas.tsx` already shipped its modal flows, so the test file was left untouched and used as the contract: 22/22 green before and after the rewrite. The render path gained a header (icon badge + subtitle + "Nueva Receta"), the cards became line-bordered panels with a lilac→lavender→mint top strip, and the two dialogs kept their labels, fields and payloads.
 - **L12** Verification: `tsc --noEmit` clean, `eslint` 0 errors (the 4 warnings are the pre-existing `set-state-in-effect` / `exhaustive-deps` pairs on the two load effects), prettier clean after `--write`, `npm run build` OK, and `Recetas` + `Dashboard` + `AdminLayout` suites 41/41 green.
+- **L13** `.env` was audited after spotting live secrets in it: NOT tracked (`git log -- .env` → 0 commits, `.gitignore:15`), and both committed examples (`.env.example`, `.env.cloudinary.example`) hold placeholders only. No rotation needed for git exposure.
+- **L14** Inventario note: the test asserts `$250.00` (two decimals), the `50 unidades` spacing and a single "Stock bajo" match, so the new summary strip was worded "requieren reposición" to avoid a duplicate text match. `Card`/`CardHeader` were dropped in favor of the panel treatment. Verification: tsc clean, eslint 0 errors (2 pre-existing warnings), prettier clean, build OK, Inventario + Recetas + Dashboard 46/46 green.

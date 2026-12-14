@@ -6,7 +6,6 @@ import { useConfirm } from './contexts/ConfirmContext';
 import { useReducedMotion } from './lib/animations';
 import { inventarioCreateSchema, inventarioUpdateSchema } from './schemas/inventario.schema';
 import { ProductoReceta } from './types/Producto';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,7 +24,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Package, Plus, Pencil, Trash2, AlertTriangle, Link, X } from 'lucide-react';
+import {
+  Package,
+  Plus,
+  Pencil,
+  Trash2,
+  AlertTriangle,
+  Link,
+  X,
+  Boxes,
+  Tag,
+  Truck,
+} from 'lucide-react';
 
 interface Producto {
   id: number;
@@ -50,6 +60,12 @@ interface Stock {
 interface ProductoConStock extends Producto {
   stock?: Stock;
 }
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
+
+const fieldClass =
+  'h-9 w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-base text-ink transition-colors outline-none placeholder:text-ink-soft/60 focus-visible:border-lavender focus-visible:ring-3 focus-visible:ring-lavender/25 md:text-sm';
 
 const Inventario = (): ReactNode => {
   const { showNotification } = useNotification();
@@ -295,48 +311,91 @@ const Inventario = (): ReactNode => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
+      <div className="flex min-h-[40vh] items-center justify-center text-ink-soft">
         Cargando inventario...
       </div>
     );
   }
 
+  const criticos = productos.filter((p) => getStockStatus(p) !== 'stock-ok').length;
+
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-[1400px]">
       <motion.header
-        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
       >
         <div>
-          <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-            <Package className="size-7 sm:size-8 lg:size-9 text-brand-violet" />
+          <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+              <Package className="size-5" aria-hidden="true" />
+            </span>
             Inventario de Productos
           </h1>
-          <p className="text-muted-foreground">Gestión de productos y stock</p>
+          <p className="mt-2 text-ink-soft">Gestión de productos y stock</p>
         </div>
         <Button
+          className="bg-plum text-cream hover:bg-plum/90"
           onClick={() => {
             resetForm();
             setShowModal(true);
             setErrors({});
           }}
         >
-          <Plus className="size-4" /> Nuevo Producto
+          <Plus className="size-4" />
+          Nuevo Producto
         </Button>
       </motion.header>
 
-      {productos.length === 0 ? (
+      {productos.length > 0 && (
         <motion.div
-          className="flex min-h-[30vh] flex-col items-center justify-center gap-4 text-muted-foreground"
+          className={`${panelClass} mb-6 flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4`}
           variants={fadeIn}
           initial="hidden"
           animate="visible"
         >
-          <Package className="size-12 opacity-40" />
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-cream-deep text-lavender-deep">
+              <Boxes className="size-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-display text-xl leading-none text-ink">{productos.length}</p>
+              <p className="mt-1 text-[0.65rem] tracking-wider text-ink-soft uppercase">
+                productos
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span
+              className={`flex size-9 items-center justify-center rounded-lg ${
+                criticos > 0 ? 'bg-amber-100 text-amber-700' : 'bg-mint/30 text-mint-ink'
+              }`}
+            >
+              <AlertTriangle className="size-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-display text-xl leading-none text-ink">{criticos}</p>
+              <p className="mt-1 text-[0.65rem] tracking-wider text-ink-soft uppercase">
+                requieren reposición
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {productos.length === 0 ? (
+        <motion.div
+          className={`${panelClass} flex min-h-[30vh] flex-col items-center justify-center gap-4 px-6 py-16 text-ink-soft`}
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+        >
+          <Package className="size-12 text-lilac" aria-hidden="true" />
           <p className="text-lg">No hay productos disponibles</p>
           <Button
+            className="bg-plum text-cream hover:bg-plum/90"
             onClick={() => {
               resetForm();
               setShowModal(true);
@@ -349,99 +408,118 @@ const Inventario = (): ReactNode => {
         </motion.div>
       ) : (
         <motion.div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
         >
-          {productos.map((producto) => (
-            <motion.div key={producto.id} variants={fadeUp} layout>
-              <Card
-                className={`transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg ${
-                  getStockStatus(producto) === 'stock-bajo'
-                    ? 'border-l-4 border-l-amber-500'
-                    : getStockStatus(producto) === 'sin-stock'
-                      ? 'border-l-4 border-l-destructive'
-                      : ''
-                }`}
-              >
-                <CardHeader className="flex flex-row items-start justify-between pb-2">
-                  <CardTitle className="text-base sm:text-lg">{producto.nombre}</CardTitle>
-                  {producto.sku && (
-                    <Badge variant="outline" className="shrink-0 font-mono text-[0.7rem]">
-                      {producto.sku}
-                    </Badge>
-                  )}
-                </CardHeader>
+          {productos.map((producto) => {
+            const status = getStockStatus(producto);
 
-                <CardContent>
-                  {producto.descripcion && (
-                    <p className="mb-3 text-sm text-muted-foreground">{producto.descripcion}</p>
-                  )}
-
-                  <div className="mb-3 flex gap-4 rounded-lg bg-muted/50 p-3">
-                    <div>
-                      <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                        Precio
-                      </p>
-                      <p className="text-lg font-bold text-foreground">
-                        ${Number(producto.precio).toFixed(2)}
-                      </p>
-                    </div>
-                    {producto.costo && (
-                      <div>
-                        <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                          Costo
-                        </p>
-                        <p className="text-lg font-bold text-foreground">
-                          ${Number(producto.costo).toFixed(2)}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {producto.stock && (
-                    <div className="mb-3">
-                      <div className="flex items-center justify-between rounded-lg bg-muted/30 p-2">
-                        <span className="font-semibold text-foreground">
-                          {producto.stock.cantidad_disponible} {producto.stock.unidad_medida}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          Mín: {producto.stock.cantidad_minima}
-                        </span>
-                      </div>
-                      {producto.stock.cantidad_disponible <= producto.stock.cantidad_minima && (
-                        <Badge variant="destructive" className="mt-2 w-full justify-center gap-1">
-                          <AlertTriangle className="size-3" />
-                          Stock bajo
+            return (
+              <motion.div key={producto.id} variants={fadeUp} layout>
+                <article
+                  className={`${panelClass} flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(58,39,74,0.12)] ${
+                    status === 'stock-bajo'
+                      ? 'border-l-4 border-l-amber-500'
+                      : status === 'sin-stock'
+                        ? 'border-l-4 border-l-red-400'
+                        : ''
+                  }`}
+                >
+                  <div className="flex flex-1 flex-col gap-4 p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="font-display text-lg leading-snug text-ink">
+                        {producto.nombre}
+                      </h2>
+                      {producto.sku && (
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 border-line bg-cream-deep/70 font-mono text-[0.7rem] text-ink-soft"
+                        >
+                          {producto.sku}
                         </Badge>
                       )}
                     </div>
-                  )}
 
-                  <div className="flex justify-end gap-1 border-t pt-3">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => handleEdit(producto)}
-                      title="Editar"
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => handleDelete(producto.id)}
-                      title="Eliminar"
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    {producto.descripcion && (
+                      <p className="text-sm leading-relaxed text-ink-soft">
+                        {producto.descripcion}
+                      </p>
+                    )}
+
+                    <div className="flex gap-6 rounded-lg bg-cream-deep/70 p-3">
+                      <div>
+                        <p className="text-[0.65rem] tracking-wider text-ink-soft uppercase">
+                          Precio
+                        </p>
+                        <p className="font-display text-lg tabular-nums text-ink">
+                          ${Number(producto.precio).toFixed(2)}
+                        </p>
+                      </div>
+                      {producto.costo ? (
+                        <div>
+                          <p className="text-[0.65rem] tracking-wider text-ink-soft uppercase">
+                            Costo
+                          </p>
+                          <p className="font-display text-lg tabular-nums text-ink-soft">
+                            ${Number(producto.costo).toFixed(2)}
+                          </p>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {producto.stock && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between rounded-lg border border-line/70 px-3 py-2">
+                          <span className="flex items-center gap-1.5 font-semibold tabular-nums text-ink">
+                            <Truck className="size-3.5 text-lavender-deep" aria-hidden="true" />
+                            {producto.stock.cantidad_disponible} {producto.stock.unidad_medida}
+                          </span>
+                          <span className="text-xs text-ink-soft">
+                            Mín: {producto.stock.cantidad_minima}
+                          </span>
+                        </div>
+                        {status !== 'stock-ok' && (
+                          <Badge className="w-full justify-center gap-1 bg-amber-100 py-1 text-amber-800">
+                            <AlertTriangle className="size-3" aria-hidden="true" />
+                            Stock bajo
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-auto flex items-center justify-between border-t border-line/70 pt-3">
+                      <span className="flex items-center gap-1 text-[0.65rem] tracking-wider text-ink-soft/70 uppercase">
+                        <Tag className="size-3" aria-hidden="true" />
+                        {producto.categoria_id ? `Cat. ${producto.categoria_id}` : 'Sin categoría'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-ink-soft hover:bg-cream-deep hover:text-plum"
+                          onClick={() => handleEdit(producto)}
+                          title="Editar"
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-red-700/80 hover:bg-red-50 hover:text-red-700"
+                          onClick={() => handleDelete(producto.id)}
+                          title="Eliminar"
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))}
+                </article>
+              </motion.div>
+            );
+          })}
         </motion.div>
       )}
 
@@ -454,14 +532,17 @@ const Inventario = (): ReactNode => {
           }
         }}
       >
-        <DialogContent className="sm:max-w-[550px]">
+        <DialogContent className="border-line bg-white sm:max-w-[560px]">
           <form onSubmit={handleSubmit} noValidate>
             <DialogHeader>
-              <DialogTitle>{editingProduct ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
+              <DialogTitle className="font-display flex items-center gap-2 text-xl text-ink">
+                <Package className="size-5 text-lavender-deep" aria-hidden="true" />
+                {editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
+              </DialogTitle>
             </DialogHeader>
 
             <motion.div
-              className="grid gap-4 py-4"
+              className="grid max-h-[65vh] gap-4 overflow-y-auto py-4 pr-1"
               variants={fadeUp}
               initial="hidden"
               animate="visible"
@@ -501,7 +582,9 @@ const Inventario = (): ReactNode => {
                     if (errors.categoria_id) setErrors({ ...errors, categoria_id: '' });
                   }}
                 >
-                  <SelectTrigger className={errors.categoria_id ? 'border-destructive' : ''}>
+                  <SelectTrigger
+                    className={`w-full border-line bg-white ${errors.categoria_id ? 'border-destructive' : ''}`}
+                  >
                     <SelectValue placeholder="Seleccionar..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -524,7 +607,7 @@ const Inventario = (): ReactNode => {
                   value={formData.descripcion}
                   onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
                   rows={3}
-                  className="h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+                  className={`${fieldClass} h-20`}
                 />
               </div>
 
@@ -602,7 +685,7 @@ const Inventario = (): ReactNode => {
                     value={formData.unidad_medida}
                     onValueChange={(value) => setFormData({ ...formData, unidad_medida: value })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full border-line bg-white">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -618,21 +701,21 @@ const Inventario = (): ReactNode => {
 
             {/* Recetas vinculadas section */}
             {editingProduct && (
-              <div className="border-t pt-4">
-                <h4 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <Link className="size-4" />
+              <div className="border-t border-line/70 pt-4">
+                <h4 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <Link className="size-4 text-lavender-deep" aria-hidden="true" />
                   Recetas vinculadas
                 </h4>
 
                 {/* Add receta form */}
                 <div className="mb-3 flex flex-wrap items-end gap-2">
-                  <div className="flex-1 min-w-[180px]">
-                    <Label className="text-xs">Receta</Label>
+                  <div className="min-w-[180px] flex-1">
+                    <Label className="text-xs text-ink-soft">Receta</Label>
                     <Select
                       value={selectedRecetaId.toString()}
                       onValueChange={(v) => setSelectedRecetaId(v ? parseInt(v) : '')}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full border-line bg-white">
                         <SelectValue placeholder="Seleccionar receta..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -647,7 +730,7 @@ const Inventario = (): ReactNode => {
                     </Select>
                   </div>
                   <div className="w-24">
-                    <Label className="text-xs">Cantidad</Label>
+                    <Label className="text-xs text-ink-soft">Cantidad</Label>
                     <Input
                       type="number"
                       step="0.01"
@@ -658,7 +741,8 @@ const Inventario = (): ReactNode => {
                   </div>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
+                    className="border-plum/25 text-plum hover:bg-cream-deep hover:text-plum"
                     onClick={handleVincularReceta}
                     disabled={!selectedRecetaId}
                   >
@@ -668,26 +752,26 @@ const Inventario = (): ReactNode => {
                 </div>
 
                 {/* Linked recetas list */}
-                <div className="space-y-1 rounded-lg bg-muted/30 p-3">
+                <div className="space-y-1 rounded-lg bg-cream-deep/70 p-3">
                   {recetasVinculadas.length === 0 && (
-                    <p className="text-xs text-muted-foreground">No hay recetas vinculadas</p>
+                    <p className="text-xs text-ink-soft">No hay recetas vinculadas</p>
                   )}
                   {recetasVinculadas.map((receta) => (
                     <div
                       key={receta.receta_id}
-                      className="flex items-center justify-between border-b border-border/50 py-1.5 last:border-0"
+                      className="flex items-center justify-between border-b border-line/70 py-1.5 last:border-0"
                     >
-                      <span className="text-sm font-medium">{receta.nombre}</span>
+                      <span className="text-sm font-medium text-ink">{receta.nombre}</span>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs tabular-nums text-ink-soft">
                           Cant: {receta.cantidad_receta}
                         </span>
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon-xs"
+                          className="text-red-700/80 hover:bg-red-50 hover:text-red-700"
                           onClick={() => handleDesvincularReceta(receta.receta_id)}
-                          className="text-destructive hover:text-destructive"
                         >
                           <X className="size-3" />
                         </Button>
@@ -698,10 +782,11 @@ const Inventario = (): ReactNode => {
               </div>
             )}
 
-            <DialogFooter>
+            <DialogFooter className="mx-0 mb-0 border-t border-line/70 pt-4">
               <Button
                 type="button"
                 variant="outline"
+                className="border-line text-ink-soft hover:bg-cream-deep hover:text-ink"
                 onClick={() => {
                   setShowModal(false);
                   setErrors({});
@@ -709,7 +794,9 @@ const Inventario = (): ReactNode => {
               >
                 Cancelar
               </Button>
-              <Button type="submit">{editingProduct ? 'Actualizar' : 'Crear'}</Button>
+              <Button type="submit" className="bg-plum text-cream hover:bg-plum/90">
+                {editingProduct ? 'Actualizar' : 'Crear'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
