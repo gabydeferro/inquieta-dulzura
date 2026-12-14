@@ -2,7 +2,9 @@
 
 Branch: `feat/admin-editorial-restyle` · Delivery: work-unit commits, single PR · Tests: `cd client && npx vitest run src/__tests__/Dashboard.test.tsx`
 
-Ongoing migration of the admin area onto the editorial design system already used by the public site (LandingPage, Catalogo, Carrito, Checkout, PublicLayout). Done: shell + Dashboard, Recetas, Inventario, Clientes, Ventas, Ingredientes. Pending: HistorialVentas, Categorias, ContenidoDigital, Login. Source of truth for the visual target: Stitch screen `projects/9113057689956601748/screens/9ef7ef48a2ae4f57a185c46067e0e3bc` ("Inquieta Dulzura — Panel de control"), generated on design system `assets/3cf62b8d8002479ea781b481a6c1a152`.
+Ongoing migration of the admin area onto the editorial design system already used by the public site (LandingPage, Catalogo, Carrito, Checkout, PublicLayout). - **L19** `HistorialVentas.tsx` had NO test file, so I wrote `HistorialVentas.test.tsx` (13 cases) first and ran it against the OLD component: 10/13. The two real REDs were the date filter labels — plain `<label>` with no `htmlFor`, so `getByLabelText` found no control; the third failure was a cascade (an unconsumed `mockResolvedValueOnce` from the failing test leaked into the next one). The restyle added `htmlFor`/`id` pairs plus `id` on both `SelectTrigger`s, and the suite went GREEN 13/13. To avoid the currency-format trap, the total assertion matches `/1\.500,00/` instead of the full `Intl` string (es-AR emits a non-breaking space). Verification: tsc clean, eslint 0 errors (1 pre-existing warning), prettier unchanged, build OK, full client suite 261/261 across 30 files.
+
+Done: shell + Dashboard, Recetas, Inventario, Clientes, Ventas, Ingredientes, HistorialVentas. Pending: Categorias, ContenidoDigital, Login. Source of truth for the visual target: Stitch screen `projects/9113057689956601748/screens/9ef7ef48a2ae4f57a185c46067e0e3bc` ("Inquieta Dulzura — Panel de control"), generated on design system `assets/3cf62b8d8002479ea781b481a6c1a152`.
 
 ## Specs
 
@@ -39,7 +41,11 @@ Ongoing migration of the admin area onto the editorial design system already use
 - **S29** The ingredient table sits inside a white line-bordered panel with a cream-deep header row, uppercase tracking-wider column labels, a lilac unit badge per row, `$N.NN` cost in `font-display tabular-nums`, em-dash placeholders, and the edit/delete icon actions with their `title` attributes.
 - **S30** The create/edit dialog keeps its full form contract: "Nombre *", "Descripción", "Unidad de Medida" select, "Costo Unitario", per-field schema errors, the "Editar Ingrediente"/"Nuevo Ingrediente" titles, "Cancelar"/"Actualizar"/"Crear" actions, and the unchanged `create`/`update`/`delete` payloads. `Ingredientes.test.tsx` stays untouched and green (13/13), including the required-for-empty-name and positive-cost validation cases.
 
-Risk: none. Only presentational markup changed; the schema imports, confirm dialog, notifications and API payloads are byte-identical, and the untouched 13-case suite pins the behavior.
+- **S31** A new `HistorialVentas.test.tsx` covers the loading state, header, first-page request, row data, table headers, the "Sin cliente" placeholder, both empty states, the date filter request, filter clearing, the client-list fetch, pagination and the error notification.
+- **S32** The `/historial-ventas` screen renders on the editorial tokens: Playfair `font-medium` title "Historial de Ventas" with a lilac icon badge, the subtitle "Consulta y filtra el historial de ventas realizadas", a filter panel with an icon heading, and the results table inside a white line-bordered panel with a cream-deep header row, uppercase tracking-wider column labels, a lilac payment badge and `font-display tabular-nums` totals.
+- **S33** The filter and pagination contract is preserved and the two date labels become properly associated controls (`htmlFor`/`id`): `getHistorialVentas({page, limit: 20, ...filters})` with `cliente_id` coerced to a number, page reset to 1 on filter change, `getClientes(undefined, 1, 200)` for the dropdown, the "Pagina X de Y (N ventas)" / "Pagina X de Y" labels with "Anterior"/"Siguiente", "Limpiar filtros" only when a filter is active, "Cargando historial...", and `'Error al cargar historial de ventas'` on failure.
+
+Risk: item 6 applies to `HistorialVentas.tsx` (it had no test at all, and it owns filtering, pagination and the sales numbers shown to the business). The new `HistorialVentas.test.tsx` closes that gap: RED observed on the two unassociated date labels (10/13 green), GREEN 13/13 after the restyle, full client suite 261/261.
 
 ## Tasks
 
@@ -52,6 +58,7 @@ Risk: none. Only presentational markup changed; the schema imports, confirm dial
 - [x] T7 Close the `Clientes.tsx` coverage gap and restyle it — S22-S24 · `Clientes.test.tsx` written first, GREEN 11/11 against the OLD component (baseline), then GREEN 11/11 after the restyle
 - [x] T8 Restyle `Ventas.tsx` on the editorial system without touching `Ventas.test.tsx` — S25-S27 · tests baseline GREEN 10/10 before and after (same RED reasoning as T5; the child POS components are the contract)
 - [x] T9 Restyle `Ingredientes.tsx` on the editorial system without touching `Ingredientes.test.tsx` — S28-S30 · tests GREEN 13/13 before and after (same RED reasoning as T5)
+- [x] T10 Close the `HistorialVentas.tsx` coverage gap and restyle it — S31-S33 · `HistorialVentas.test.tsx` written first: RED 10/13 (two unassociated date labels + one cascade), GREEN 13/13 after adding `htmlFor`/`id` and the editorial markup
 
 ## Log
 
