@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, cleanup, configure } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Dashboard from '../components/Dashboard';
+
+// The dashboard fetches on mount; under full-suite parallel load the default 1s
+// async timeout is too tight for the initial render.
+configure({ asyncUtilTimeout: 5000 });
 
 const mockDashboardStats = {
   ventasHoy: { cantidad: 5, total: 1500 },
@@ -86,50 +90,56 @@ describe('Dashboard Component', () => {
     });
   });
 
-  it('should render KPI cards with real data from API', async () => {
+  it('should render the six KPI cards with real data from API', async () => {
     renderDashboard();
     await waitFor(() => {
       expect(screen.getByText('Ventas Hoy')).toBeInTheDocument();
-      expect(screen.getByText('5')).toBeInTheDocument();
       expect(screen.getByText(/\$1[,.]?500/)).toBeInTheDocument();
+      expect(screen.getByText(/5 ventas/)).toBeInTheDocument();
 
       expect(screen.getByText('Ventas Semana')).toBeInTheDocument();
-      expect(screen.getByText('20')).toBeInTheDocument();
+      expect(screen.getByText(/\$6[,.]?000/)).toBeInTheDocument();
+      expect(screen.getByText(/20 ventas/)).toBeInTheDocument();
 
       expect(screen.getByText('Ventas Mes')).toBeInTheDocument();
-      expect(screen.getByText('100')).toBeInTheDocument();
+      expect(screen.getByText(/\$30[,.]?000/)).toBeInTheDocument();
+      expect(screen.getByText(/100 ventas/)).toBeInTheDocument();
 
       expect(screen.getByText('Ingresos Totales')).toBeInTheDocument();
       expect(screen.getByText(/\$50[,.]?000/)).toBeInTheDocument();
-
-      expect(screen.getByText('Total Ventas')).toBeInTheDocument();
-      expect(screen.getByText('200')).toBeInTheDocument();
 
       expect(screen.getByText('Clientes')).toBeInTheDocument();
       expect(screen.getByText('50')).toBeInTheDocument();
 
       expect(screen.getByText('Productos Activos')).toBeInTheDocument();
       expect(screen.getByText('30')).toBeInTheDocument();
+    });
+  });
 
-      expect(screen.getByText('Stock Bajo')).toBeInTheDocument();
-      expect(screen.getByText('1')).toBeInTheDocument();
+  it('should show the stock alert strip linking to inventario', async () => {
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText(/1 producto con stock bajo/i)).toBeInTheDocument();
+      const verInventario = screen.getByText('Ver inventario').closest('a');
+      expect(verInventario).toHaveAttribute('href', '/inventario');
     });
   });
 
   it('should render sales trend chart', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Tendencia de Ventas (30 días)')).toBeInTheDocument();
-      // Recharts renders SVG elements
+      expect(screen.getByText('Ventas por día')).toBeInTheDocument();
       const chartContainer = document.querySelector('.recharts-responsive-container');
       expect(chartContainer).toBeInTheDocument();
     });
   });
 
-  it('should render payment methods chart', async () => {
+  it('should render payment methods chart with its legend', async () => {
     renderDashboard();
     await waitFor(() => {
       expect(screen.getByText('Métodos de Pago')).toBeInTheDocument();
+      expect(screen.getByText(/efectivo/i)).toBeInTheDocument();
+      expect(screen.getByText(/tarjeta/i)).toBeInTheDocument();
     });
   });
 
@@ -189,6 +199,17 @@ describe('Dashboard Component', () => {
 
       const categoriasLink = screen.getByText('Categorías').closest('a');
       expect(categoriasLink).toHaveAttribute('href', '/categorias');
+    });
+  });
+
+  it('should hide the stock strip when there is no low stock', async () => {
+    mockGetDashboardStats.mockResolvedValue({
+      data: { ...mockDashboardStats, stockBajo: [], stockBajoCount: 0 },
+    });
+    renderDashboard();
+    await waitFor(() => {
+      expect(screen.getByText('Alertas de Stock Bajo')).toBeInTheDocument();
+      expect(screen.queryByText(/producto con stock bajo/i)).not.toBeInTheDocument();
     });
   });
 

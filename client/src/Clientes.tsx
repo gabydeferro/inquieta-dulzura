@@ -17,7 +17,18 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Users, Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Users,
+  Plus,
+  Pencil,
+  Trash2,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Phone,
+  Mail,
+  MapPin,
+} from 'lucide-react';
 
 const emptyForm: ClienteForm = {
   nombre: '',
@@ -28,6 +39,20 @@ const emptyForm: ClienteForm = {
 };
 
 const PAGE_SIZE = 20;
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
+
+const fieldClass =
+  'h-20 w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-base text-ink transition-colors outline-none placeholder:text-ink-soft/60 focus-visible:border-lavender focus-visible:ring-3 focus-visible:ring-lavender/25 md:text-sm';
+
+const initials = (nombre: string): string =>
+  nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
 
 const Clientes: React.FC = () => {
   const { showNotification } = useNotification();
@@ -167,23 +192,26 @@ const Clientes: React.FC = () => {
   const totalPages = data?.totalPages ?? 1;
 
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-[1400px]">
       {/* Header */}
       <motion.header
-        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
       >
         <div>
-          <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-            <Users className="size-7 sm:size-8 lg:size-9 text-brand-violet" />
+          <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+              <Users className="size-5" aria-hidden="true" />
+            </span>
             Clientes
           </h1>
-          <p className="text-muted-foreground">Gestion de clientes registrados</p>
+          <p className="mt-2 text-ink-soft">Gestion de clientes registrados</p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="size-4" /> Nuevo Cliente
+        <Button className="bg-plum text-cream hover:bg-plum/90" onClick={openCreate}>
+          <Plus className="size-4" />
+          Nuevo Cliente
         </Button>
       </motion.header>
 
@@ -194,24 +222,28 @@ const Clientes: React.FC = () => {
         initial="hidden"
         animate="visible"
       >
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative w-full max-w-sm flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-soft/70"
+            aria-hidden="true"
+          />
           <Input
             placeholder="Buscar por nombre, email o telefono..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="pl-9"
+            className="h-10 border-line bg-white pl-9 text-ink placeholder:text-ink-soft/60"
           />
         </div>
 
         {data && data.total > PAGE_SIZE && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>
+          <div className="flex items-center gap-2 text-sm text-ink-soft">
+            <span className="tabular-nums">
               Pagina {page} de {totalPages} ({data.total} clientes)
             </span>
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
+              className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
@@ -219,7 +251,8 @@ const Clientes: React.FC = () => {
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
+              className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
@@ -231,51 +264,94 @@ const Clientes: React.FC = () => {
 
       {/* Table */}
       {loading ? (
-        <div className="flex min-h-[30vh] items-center justify-center text-muted-foreground">
+        <div className="flex min-h-[30vh] items-center justify-center text-ink-soft">
           Cargando clientes...
         </div>
       ) : !data || data.data.length === 0 ? (
         <motion.div
-          className="flex min-h-[30vh] flex-col items-center justify-center gap-2 text-muted-foreground"
+          className={`${panelClass} flex min-h-[30vh] flex-col items-center justify-center gap-3 px-6 py-16 text-ink-soft`}
           variants={fadeIn}
           initial="hidden"
           animate="visible"
         >
-          <Users className="size-12 opacity-30" />
+          <Users className="size-12 text-lilac" aria-hidden="true" />
           <p>
             {search ? 'No se encontraron clientes con esa busqueda' : 'No hay clientes registrados'}
           </p>
         </motion.div>
       ) : (
-        <div className="rounded-lg border border-border/50">
+        <motion.div className={`${panelClass} overflow-hidden`} variants={fadeIn}>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead className="hidden sm:table-cell">Telefono</TableHead>
-                <TableHead className="hidden md:table-cell">Email</TableHead>
-                <TableHead className="hidden lg:table-cell">Direccion</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
+              <TableRow className="border-line/70 bg-cream-deep/60 hover:bg-cream-deep/60">
+                <TableHead className="text-[0.7rem] tracking-wider text-ink-soft uppercase">
+                  Nombre
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase sm:table-cell">
+                  Telefono
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase md:table-cell">
+                  Email
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase lg:table-cell">
+                  Direccion
+                </TableHead>
+                <TableHead className="text-right text-[0.7rem] tracking-wider text-ink-soft uppercase">
+                  Acciones
+                </TableHead>
               </TableRow>
             </TableHeader>
             <motion.tbody variants={staggerContainer} initial="hidden" animate="visible">
               {data.data.map((cliente) => (
-                <motion.tr key={cliente.id} variants={fadeUp}>
-                  <TableCell className="font-medium">{cliente.nombre}</TableCell>
-                  <TableCell className="hidden sm:table-cell text-muted-foreground">
-                    {cliente.telefono || <span className="italic opacity-50">—</span>}
+                <motion.tr
+                  key={cliente.id}
+                  variants={fadeUp}
+                  className="border-line/70 transition-colors hover:bg-cream/60"
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-plum/10 text-xs font-semibold text-plum">
+                        {initials(cliente.nombre)}
+                      </span>
+                      <span className="font-medium text-ink">{cliente.nombre}</span>
+                    </div>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-muted-foreground">
-                    {cliente.email || <span className="italic opacity-50">—</span>}
+                  <TableCell className="hidden text-ink-soft sm:table-cell">
+                    {cliente.telefono ? (
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <Phone className="size-3 text-lavender-deep/70" aria-hidden="true" />
+                        {cliente.telefono}
+                      </span>
+                    ) : (
+                      <span className="text-ink-soft/40 italic">—</span>
+                    )}
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell text-muted-foreground">
-                    {cliente.direccion || <span className="italic opacity-50">—</span>}
+                  <TableCell className="hidden text-ink-soft md:table-cell">
+                    {cliente.email ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Mail className="size-3 text-lavender-deep/70" aria-hidden="true" />
+                        {cliente.email}
+                      </span>
+                    ) : (
+                      <span className="text-ink-soft/40 italic">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden text-ink-soft lg:table-cell">
+                    {cliente.direccion ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="size-3 text-lavender-deep/70" aria-hidden="true" />
+                        {cliente.direccion}
+                      </span>
+                    ) : (
+                      <span className="text-ink-soft/40 italic">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex justify-end gap-1.5">
                       <Button
                         variant="ghost"
                         size="icon-sm"
+                        className="text-ink-soft hover:bg-cream-deep hover:text-plum"
                         onClick={() => openEdit(cliente)}
                         title="Editar"
                       >
@@ -284,9 +360,9 @@ const Clientes: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="icon-sm"
+                        className="text-red-700/80 hover:bg-red-50 hover:text-red-700"
                         onClick={() => void handleDelete(cliente)}
                         title="Eliminar"
-                        className="text-destructive hover:text-destructive"
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -296,26 +372,28 @@ const Clientes: React.FC = () => {
               ))}
             </motion.tbody>
           </Table>
-        </div>
+        </motion.div>
       )}
 
       {/* Bottom Pagination */}
       {data && data.total > PAGE_SIZE && (
-        <div className="mt-4 flex items-center justify-center gap-2">
+        <div className="mt-4 flex items-center justify-center gap-3">
           <Button
             variant="outline"
             size="sm"
+            className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
             <ChevronLeft className="size-4" /> Anterior
           </Button>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm tabular-nums text-ink-soft">
             Pagina {page} de {totalPages}
           </span>
           <Button
             variant="outline"
             size="sm"
+            className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
@@ -334,10 +412,13 @@ const Clientes: React.FC = () => {
           }
         }}
       >
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="border-line bg-white sm:max-w-[520px]">
           <form onSubmit={(e) => void handleSubmit(e)} noValidate>
             <DialogHeader>
-              <DialogTitle>{editingCliente ? 'Editar Cliente' : 'Nuevo Cliente'}</DialogTitle>
+              <DialogTitle className="font-display flex items-center gap-2 text-xl text-ink">
+                <Users className="size-5 text-lavender-deep" aria-hidden="true" />
+                {editingCliente ? 'Editar Cliente' : 'Nuevo Cliente'}
+              </DialogTitle>
             </DialogHeader>
 
             <motion.div className="grid gap-4 py-4" variants={fadeIn}>
@@ -402,16 +483,17 @@ const Clientes: React.FC = () => {
                   value={formData.notas}
                   onChange={(e) => setFormData({ ...formData, notas: e.target.value })}
                   rows={3}
-                  className="h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+                  className={fieldClass}
                   placeholder="Notas adicionales sobre el cliente..."
                 />
               </div>
             </motion.div>
 
-            <DialogFooter>
+            <DialogFooter className="mx-0 mb-0 border-t border-line/70 pt-4">
               <Button
                 type="button"
                 variant="outline"
+                className="border-line text-ink-soft hover:bg-cream-deep hover:text-ink"
                 onClick={() => {
                   setShowModal(false);
                   setErrors({});
@@ -419,7 +501,9 @@ const Clientes: React.FC = () => {
               >
                 Cancelar
               </Button>
-              <Button type="submit">{editingCliente ? 'Actualizar' : 'Crear'}</Button>
+              <Button type="submit" className="bg-plum text-cream hover:bg-plum/90">
+                {editingCliente ? 'Actualizar' : 'Crear'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

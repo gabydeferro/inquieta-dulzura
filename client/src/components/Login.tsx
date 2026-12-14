@@ -1,7 +1,6 @@
 import { FormEvent, ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -32,28 +31,38 @@ export const Login = (): ReactNode => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-5">
-      <Card className="w-full max-w-md">
-        <div className="flex flex-col items-center px-6 pt-8">
-          <img src="/logo.svg" alt="Inquieta Dulzura" className="mx-auto mb-2 h-28 w-auto" />
-          <CardTitle className="text-center font-[var(--font-titles)] text-sm uppercase tracking-wider text-foreground">
+    <div className="flex min-h-screen items-center justify-center bg-cream px-5 py-10">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-line/70 bg-white shadow-[0_18px_45px_rgba(58,39,74,0.10)]">
+        <div className="h-1.5 bg-gradient-to-r from-lilac via-lavender to-mint" />
+        <div className="flex flex-col items-center px-8 pt-8">
+          <img src="/logo.svg" alt="Inquieta Dulzura" className="mx-auto mb-4 h-24 w-auto" />
+          <h1 className="font-display text-center text-2xl font-medium tracking-tight text-ink">
             Iniciar Sesión
-          </CardTitle>
+          </h1>
+          <p className="mt-1 text-center text-sm text-ink-soft">
+            Acceso al panel de administración
+          </p>
         </div>
-        <CardContent className="px-6 pb-8">
+        <div className="px-8 pt-6 pb-8">
           {error && (
-            <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
+            >
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-foreground">
+              <Label htmlFor="email" className="text-ink-soft">
                 Email
               </Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Mail
+                  className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-lavender"
+                  aria-hidden="true"
+                />
                 <Input
                   id="email"
                   type="email"
@@ -62,17 +71,20 @@ export const Login = (): ReactNode => {
                   required
                   autoComplete="email"
                   placeholder="tu@email.com"
-                  className="pl-9"
+                  className="border-line bg-cream/50 pl-9 focus-visible:border-lavender"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-foreground">
+              <Label htmlFor="password" className="text-ink-soft">
                 Contraseña
               </Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Lock
+                  className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-lavender"
+                  aria-hidden="true"
+                />
                 <Input
                   id="password"
                   type="password"
@@ -82,17 +94,21 @@ export const Login = (): ReactNode => {
                   autoComplete="current-password"
                   placeholder="••••••••"
                   minLength={6}
-                  className="pl-9"
+                  className="border-line bg-cream/50 pl-9 focus-visible:border-lavender"
                 />
               </div>
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button
+              type="submit"
+              className="w-full bg-plum text-cream hover:bg-plum/90"
+              disabled={loading}
+            >
               {loading ? 'Iniciando sesión...' : 'Iniciar Sesión'}
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 };

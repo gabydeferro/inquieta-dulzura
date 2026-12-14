@@ -31,9 +31,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { FlaskConical, Plus, Pencil, Trash2 } from 'lucide-react';
+import { FlaskConical, Plus, Pencil, Trash2, CheckCircle2, Layers } from 'lucide-react';
 
 const unidades: UnidadMedidaIngrediente[] = ['kg', 'litros', 'unidades', 'gramos', 'ml'];
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
+
+const statLabelClass = 'text-[0.65rem] tracking-wider text-ink-soft uppercase';
 
 const Ingredientes: React.FC = () => {
   const [ingredientes, setIngredientes] = useState<Ingrediente[]>([]);
@@ -42,7 +47,7 @@ const Ingredientes: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { showNotification } = useNotification();
   const confirm = useConfirm();
-  const { fadeUp } = useReducedMotion();
+  const { fadeUp, staggerContainer } = useReducedMotion();
 
   const fetchIngredientes = async () => {
     try {
@@ -155,61 +160,112 @@ const Ingredientes: React.FC = () => {
     }
   };
 
+  const activos = ingredientes.filter((i) => i.activo).length;
+
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-[1400px]">
       {/* Header */}
       <motion.header
-        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
       >
         <div>
-          <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-            <FlaskConical className="size-7 sm:size-8 lg:size-9 text-brand-violet" />
+          <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+              <FlaskConical className="size-5" aria-hidden="true" />
+            </span>
             Ingredientes
           </h1>
-          <p className="text-muted-foreground">Gestión de ingredientes de la pastelería</p>
+          <p className="mt-2 text-ink-soft">Gestión de ingredientes de la pastelería</p>
         </div>
-        <Button onClick={openCreateModal}>
+        <Button className="bg-plum text-cream hover:bg-plum/90" onClick={openCreateModal}>
           <Plus className="size-4" /> Nuevo Ingrediente
         </Button>
       </motion.header>
 
+      {/* Summary */}
+      <motion.div
+        className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2"
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.div variants={fadeUp} className={`${panelClass} flex items-center gap-4 p-5`}>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-cream-deep text-lavender-deep">
+            <Layers className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className={statLabelClass}>Total</p>
+            <p className="font-display text-2xl tabular-nums text-ink">{ingredientes.length}</p>
+          </div>
+        </motion.div>
+        <motion.div variants={fadeUp} className={`${panelClass} flex items-center gap-4 p-5`}>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-mint/30 text-mint-ink">
+            <CheckCircle2 className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className={statLabelClass}>Activos</p>
+            <p className="font-display text-2xl tabular-nums text-ink">{activos}</p>
+          </div>
+        </motion.div>
+      </motion.div>
+
       {/* Table */}
       {ingredientes.length === 0 ? (
         <motion.div
-          className="flex min-h-[30vh] flex-col items-center justify-center gap-2 text-muted-foreground"
+          className={`${panelClass} flex min-h-[30vh] flex-col items-center justify-center gap-3 px-6 py-16 text-ink-soft`}
           variants={fadeUp}
           initial="hidden"
           animate="visible"
         >
-          <FlaskConical className="size-12 opacity-30" />
+          <FlaskConical className="size-12 opacity-30" aria-hidden="true" />
           <p>No hay ingredientes cargados</p>
         </motion.div>
       ) : (
-        <div className="rounded-lg border border-border/50">
+        <motion.div
+          className={`${panelClass} overflow-hidden`}
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
+        >
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead className="hidden sm:table-cell">Descripción</TableHead>
-                <TableHead className="hidden md:table-cell">Unidad de Medida</TableHead>
-                <TableHead>Costo Unitario</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
+              <TableRow className="border-line/70 bg-cream-deep/60 hover:bg-cream-deep/60">
+                <TableHead className="text-[0.7rem] tracking-wider text-ink-soft uppercase">
+                  Nombre
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase sm:table-cell">
+                  Descripción
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase md:table-cell">
+                  Unidad de Medida
+                </TableHead>
+                <TableHead className="text-[0.7rem] tracking-wider text-ink-soft uppercase">
+                  Costo Unitario
+                </TableHead>
+                <TableHead className="text-right text-[0.7rem] tracking-wider text-ink-soft uppercase">
+                  Acciones
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {ingredientes.map((ingrediente) => (
-                <TableRow key={ingrediente.id}>
-                  <TableCell className="font-medium">{ingrediente.nombre}</TableCell>
-                  <TableCell className="hidden sm:table-cell text-muted-foreground">
-                    {ingrediente.descripcion || <span className="italic opacity-50">—</span>}
+                <TableRow
+                  key={ingrediente.id}
+                  className="border-line/50 transition-colors hover:bg-cream-deep/40"
+                >
+                  <TableCell className="font-medium text-ink">{ingrediente.nombre}</TableCell>
+                  <TableCell className="hidden text-ink-soft sm:table-cell">
+                    {ingrediente.descripcion || <span className="text-line italic">—</span>}
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-muted-foreground">
-                    {ingrediente.unidad_medida}
+                  <TableCell className="hidden text-ink-soft md:table-cell">
+                    <span className="inline-block rounded-full bg-lilac/25 px-2.5 py-0.5 text-xs font-medium text-lavender-deep">
+                      {ingrediente.unidad_medida}
+                    </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="font-display tabular-nums text-ink">
                     {ingrediente.costo_unitario
                       ? `$${Number(ingrediente.costo_unitario).toFixed(2)}`
                       : '$0.00'}
@@ -221,6 +277,7 @@ const Ingredientes: React.FC = () => {
                         size="icon-sm"
                         onClick={() => openEditModal(ingrediente)}
                         title="Editar"
+                        className="text-ink-soft hover:bg-cream-deep hover:text-plum"
                       >
                         <Pencil className="size-4" />
                       </Button>
@@ -229,7 +286,7 @@ const Ingredientes: React.FC = () => {
                         size="icon-sm"
                         onClick={() => void handleDelete(ingrediente)}
                         title="Eliminar"
-                        className="text-destructive hover:text-destructive"
+                        className="text-destructive hover:bg-red-50 hover:text-destructive"
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -239,7 +296,7 @@ const Ingredientes: React.FC = () => {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </motion.div>
       )}
 
       {/* Create / Edit Dialog */}
@@ -255,14 +312,19 @@ const Ingredientes: React.FC = () => {
         <DialogContent className="sm:max-w-[500px]">
           <form onSubmit={(e) => void handleCreateEdit(e)} noValidate>
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="font-display flex items-center gap-2 text-xl font-medium text-ink">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-lilac/30 text-lavender-deep">
+                  <FlaskConical className="size-4" aria-hidden="true" />
+                </span>
                 {editingIngrediente?.id ? 'Editar Ingrediente' : 'Nuevo Ingrediente'}
               </DialogTitle>
             </DialogHeader>
 
             <motion.div className="grid gap-4 py-4" variants={fadeUp}>
               <div className="grid gap-2">
-                <Label htmlFor="nombre">Nombre *</Label>
+                <Label htmlFor="nombre" className="text-ink">
+                  Nombre *
+                </Label>
                 <Input
                   id="nombre"
                   value={editingIngrediente?.nombre || ''}
@@ -275,7 +337,9 @@ const Ingredientes: React.FC = () => {
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="descripcion">Descripción</Label>
+                <Label htmlFor="descripcion" className="text-ink">
+                  Descripción
+                </Label>
                 <textarea
                   id="descripcion"
                   value={editingIngrediente?.descripcion || ''}
@@ -288,7 +352,7 @@ const Ingredientes: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
-                  <Label>Unidad de Medida</Label>
+                  <Label className="text-ink">Unidad de Medida</Label>
                   <Select
                     value={editingIngrediente?.unidad_medida || 'unidades'}
                     onValueChange={(value) => handleChange('unidad_medida', value)}
@@ -310,7 +374,9 @@ const Ingredientes: React.FC = () => {
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="costo_unitario">Costo Unitario</Label>
+                  <Label htmlFor="costo_unitario" className="text-ink">
+                    Costo Unitario
+                  </Label>
                   <Input
                     id="costo_unitario"
                     type="number"
@@ -329,10 +395,12 @@ const Ingredientes: React.FC = () => {
             </motion.div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeModal}>
+              <Button type="button" variant="outline" className="border-line" onClick={closeModal}>
                 Cancelar
               </Button>
-              <Button type="submit">{editingIngrediente?.id ? 'Actualizar' : 'Crear'}</Button>
+              <Button type="submit" className="bg-plum text-cream hover:bg-plum/90">
+                {editingIngrediente?.id ? 'Actualizar' : 'Crear'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

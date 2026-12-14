@@ -5,7 +5,6 @@ import { useNotification } from './contexts/NotificationContext';
 import { useConfirm } from './contexts/ConfirmContext';
 import { useReducedMotion } from './lib/animations';
 import { categoriaSchema, categoriaUpdateSchema } from './schemas/categoria.schema';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +23,9 @@ interface Categoria {
   descripcion?: string;
   created_at: string;
 }
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
 
 const Categorias: React.FC = () => {
   const { showNotification } = useNotification();
@@ -140,28 +142,36 @@ const Categorias: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
+      <div className="flex min-h-[40vh] items-center justify-center text-ink-soft">
         Cargando categorías...
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-[1400px]">
       <motion.header
-        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
       >
         <div>
-          <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-            <Tags className="size-7 sm:size-8 lg:size-9 text-brand-violet" />
+          <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+              <Tags className="size-5" aria-hidden="true" />
+            </span>
             Gestión de Categorías
           </h1>
-          <p className="text-muted-foreground">Organiza tus productos por tipo</p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-soft">
+            Organiza tus productos por tipo
+            <span className="inline-block rounded-full bg-cream-deep px-2.5 py-0.5 text-xs font-medium text-lavender-deep">
+              {categorias.length} categorías
+            </span>
+          </p>
         </div>
         <Button
+          className="bg-plum text-cream hover:bg-plum/90"
           onClick={() => {
             resetForm();
             setShowModal(true);
@@ -174,14 +184,15 @@ const Categorias: React.FC = () => {
 
       {categorias.length === 0 ? (
         <motion.div
-          className="flex min-h-[30vh] flex-col items-center justify-center gap-4 text-muted-foreground"
+          className={`${panelClass} flex min-h-[30vh] flex-col items-center justify-center gap-4 px-6 py-16 text-ink-soft`}
           variants={fadeIn}
           initial="hidden"
           animate="visible"
         >
-          <FolderOpen className="size-12 opacity-40" />
+          <FolderOpen className="size-12 opacity-30" aria-hidden="true" />
           <p className="text-lg">No hay categorías disponibles</p>
           <Button
+            className="bg-plum text-cream hover:bg-plum/90"
             onClick={() => {
               resetForm();
               setShowModal(true);
@@ -194,43 +205,49 @@ const Categorias: React.FC = () => {
         </motion.div>
       ) : (
         <motion.div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
         >
           {categorias.map((categoria) => (
-            <motion.div key={categoria.id} variants={fadeUp} layout>
-              <Card className="transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <CardHeader className="flex flex-row items-start justify-between pb-2">
-                  <CardTitle className="text-base sm:text-lg">{categoria.nombre}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="mb-4 text-sm text-muted-foreground">
-                    {categoria.descripcion || 'Sin descripción'}
-                  </p>
-                  <div className="flex justify-end gap-1 border-t pt-3">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => handleEdit(categoria)}
-                      title="Editar"
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => handleDelete(categoria.id)}
-                      title="Eliminar"
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+            <motion.article
+              key={categoria.id}
+              variants={fadeUp}
+              layout
+              className={`${panelClass} flex flex-col overflow-hidden transition-transform duration-300 hover:-translate-y-1`}
+            >
+              <div className="h-1.5 bg-gradient-to-r from-lilac via-lavender to-mint" />
+              <div className="flex items-start gap-3 px-5 pt-5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-cream-deep text-lavender-deep">
+                  <Tags className="size-4" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-lg font-medium text-ink">{categoria.nombre}</h2>
+              </div>
+              <p className="px-5 pt-3 pb-4 text-sm text-ink-soft">
+                {categoria.descripcion || 'Sin descripción'}
+              </p>
+              <div className="mt-auto flex justify-end gap-1 border-t border-line/70 px-3 py-2">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => handleEdit(categoria)}
+                  title="Editar"
+                  className="text-ink-soft hover:bg-cream-deep hover:text-plum"
+                >
+                  <Pencil className="size-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => handleDelete(categoria.id)}
+                  title="Eliminar"
+                  className="text-destructive hover:bg-red-50 hover:text-destructive"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            </motion.article>
           ))}
         </motion.div>
       )}
@@ -247,7 +264,12 @@ const Categorias: React.FC = () => {
         <DialogContent className="sm:max-w-[450px]">
           <form onSubmit={handleSubmit} noValidate>
             <DialogHeader>
-              <DialogTitle>{editingCategoria ? 'Editar Categoría' : 'Nueva Categoría'}</DialogTitle>
+              <DialogTitle className="font-display flex items-center gap-2 text-xl font-medium text-ink">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-lilac/30 text-lavender-deep">
+                  <Tags className="size-4" aria-hidden="true" />
+                </span>
+                {editingCategoria ? 'Editar Categoría' : 'Nueva Categoría'}
+              </DialogTitle>
             </DialogHeader>
 
             <motion.div
@@ -257,7 +279,9 @@ const Categorias: React.FC = () => {
               animate="visible"
             >
               <div className="grid gap-2">
-                <Label htmlFor="nombre">Nombre *</Label>
+                <Label htmlFor="nombre" className="text-ink">
+                  Nombre *
+                </Label>
                 <Input
                   id="nombre"
                   value={formData.nombre}
@@ -273,7 +297,9 @@ const Categorias: React.FC = () => {
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="descripcion">Descripción</Label>
+                <Label htmlFor="descripcion" className="text-ink">
+                  Descripción
+                </Label>
                 <textarea
                   id="descripcion"
                   value={formData.descripcion}
@@ -289,6 +315,7 @@ const Categorias: React.FC = () => {
               <Button
                 type="button"
                 variant="outline"
+                className="border-line"
                 onClick={() => {
                   setShowModal(false);
                   setErrors({});
@@ -296,7 +323,9 @@ const Categorias: React.FC = () => {
               >
                 Cancelar
               </Button>
-              <Button type="submit">{editingCategoria ? 'Actualizar' : 'Crear'}</Button>
+              <Button type="submit" className="bg-plum text-cream hover:bg-plum/90">
+                {editingCategoria ? 'Actualizar' : 'Crear'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

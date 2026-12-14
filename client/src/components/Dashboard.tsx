@@ -1,36 +1,35 @@
 import { ReactNode, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useReducedMotion } from '@/lib/animations';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import {
-  Package,
-  DollarSign,
   AlertTriangle,
-  ClipboardList,
   BookOpen,
-  ShoppingCart,
-  Image,
-  Tags,
-  Users,
-  TrendingUp,
-  ShoppingBag,
   Calendar,
+  ChevronRight,
+  DollarSign,
+  Image,
+  Package,
+  ShoppingBag,
+  Tags,
+  TrendingUp,
+  Users,
 } from 'lucide-react';
 import {
-  AreaChart,
   Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
 } from 'recharts';
 
 interface DashboardStats {
@@ -63,7 +62,66 @@ interface DashboardStats {
   partial_failures: string[];
 }
 
-const COLORS = ['#8b5cf6', '#06b6d4', '#f59e0b', '#10b981', '#ef4444'];
+const CHART_COLORS = ['#a981c2', '#a8e6cf', '#3a274a', '#d1b2e0', '#7c5daf'];
+
+const money = (value: number): string => `$${value.toLocaleString('es-AR')}`;
+
+const compactMoney = (value: number): string =>
+  value >= 1000 ? `$${Math.round(value / 1000)}k` : `$${value}`;
+
+const pluralize = (count: number, singular: string, plural: string): string =>
+  `${count} ${count === 1 ? singular : plural}`;
+
+interface PanelProps {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}
+
+const Panel = ({ title, action, children, className }: PanelProps): ReactNode => (
+  <section
+    className={cn(
+      'rounded-xl border border-line/70 bg-white p-6 shadow-[0_10px_30px_rgba(58,39,74,0.06)]',
+      className,
+    )}
+  >
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="font-display text-lg text-ink">{title}</h2>
+      {action}
+    </div>
+    <div className="mt-5">{children}</div>
+  </section>
+);
+
+const QuickAction = ({
+  to,
+  label,
+  description,
+  icon: Icon,
+}: {
+  to: string;
+  label: string;
+  description: string;
+  icon: typeof Package;
+}): ReactNode => (
+  <Link
+    to={to}
+    className="group flex items-start gap-3 rounded-xl border border-line/70 bg-white p-4 no-underline transition-all hover:-translate-y-0.5 hover:border-lavender/40 hover:shadow-[0_12px_24px_rgba(58,39,74,0.08)]"
+  >
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-lilac/25 text-lavender-deep">
+      <Icon className="size-5" aria-hidden="true" />
+    </span>
+    <span className="min-w-0">
+      <span className="block text-sm font-medium text-ink">{label}</span>
+      <span className="mt-0.5 block text-xs text-ink-soft">{description}</span>
+    </span>
+    <ChevronRight
+      className="ml-auto size-4 shrink-0 translate-x-0 text-ink-soft/50 transition-transform group-hover:translate-x-0.5"
+      aria-hidden="true"
+    />
+  </Link>
+);
 
 export const Dashboard = (): ReactNode => {
   const { user } = useAuth();
@@ -90,7 +148,7 @@ export const Dashboard = (): ReactNode => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
+      <div className="flex min-h-[40vh] items-center justify-center text-ink-soft">
         Cargando dashboard...
       </div>
     );
@@ -98,398 +156,387 @@ export const Dashboard = (): ReactNode => {
 
   if (error || !stats) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-destructive">
+      <div className="flex min-h-[40vh] items-center justify-center text-red-700">
         {error || 'Error al cargar datos'}
       </div>
     );
   }
 
-  const statCards = [
+  const statCards: Array<{
+    label: string;
+    amount?: number;
+    count?: number;
+    secondary?: string;
+    icon: typeof Package;
+  }> = [
     {
       label: 'Ventas Hoy',
-      value: stats.ventasHoy.cantidad,
-      subtitle: `$${stats.ventasHoy.total.toLocaleString()}`,
+      amount: stats.ventasHoy.total,
+      secondary: pluralize(stats.ventasHoy.cantidad, 'venta', 'ventas'),
       icon: DollarSign,
     },
     {
       label: 'Ventas Semana',
-      value: stats.ventasSemana.cantidad,
-      subtitle: `$${stats.ventasSemana.total.toLocaleString()}`,
+      amount: stats.ventasSemana.total,
+      secondary: pluralize(stats.ventasSemana.cantidad, 'venta', 'ventas'),
       icon: Calendar,
     },
     {
       label: 'Ventas Mes',
-      value: stats.ventasMes.cantidad,
-      subtitle: `$${stats.ingresosMes.toLocaleString()}`,
+      amount: stats.ingresosMes,
+      secondary: pluralize(stats.ventasMes.cantidad, 'venta', 'ventas'),
       icon: TrendingUp,
     },
     {
       label: 'Ingresos Totales',
-      value: `$${stats.totalIngresos.toLocaleString()}`,
-      icon: DollarSign,
-    },
-    {
-      label: 'Total Ventas',
-      value: stats.totalVentas,
+      amount: stats.totalIngresos,
+      secondary: pluralize(stats.totalVentas, 'venta', 'ventas'),
       icon: ShoppingBag,
     },
-    {
-      label: 'Clientes',
-      value: stats.totalClientes,
-      icon: Users,
-    },
-    {
-      label: 'Productos Activos',
-      value: stats.productosActivos,
-      icon: Package,
-    },
-    {
-      label: 'Stock Bajo',
-      value: stats.stockBajoCount,
-      icon: AlertTriangle,
-      alert: true,
-    },
+    { label: 'Clientes', count: stats.totalClientes, icon: Users },
+    { label: 'Productos Activos', count: stats.productosActivos, icon: Package },
   ];
 
-  const quickActions = [
-    {
-      to: '/inventario',
-      label: 'Gestionar Inventario',
-      desc: 'Ver y actualizar productos',
-      icon: ClipboardList,
-    },
-    {
-      to: '/recetas',
-      label: 'Ver Recetas',
-      desc: 'Consultar recetas de productos',
-      icon: BookOpen,
-    },
-    {
-      to: '/ventas',
-      label: 'Registrar Venta',
-      desc: 'Nueva venta de productos',
-      icon: ShoppingCart,
-    },
-    {
-      to: '/contenido-digital',
-      label: 'Contenido Digital',
-      desc: 'Gestionar fotos de productos',
-      icon: Image,
-    },
-    {
-      to: '/categorias',
-      label: 'Categorías',
-      desc: 'Organizar tipos de productos',
-      icon: Tags,
-    },
-  ];
+  const metodosTotal = stats.metodosPago.reduce((acc, item) => acc + item.total, 0);
+  const hasPaymentSplit = stats.metodosPago.length > 1;
 
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
-      <motion.header className="mb-8 sm:mb-12" variants={fadeUp} initial="hidden" animate="visible">
-        <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
+    <div className="font-body text-ink">
+      <header className="mb-8">
+        <h1 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
           Bienvenido, {user?.nombre}!
         </h1>
-        <p className="text-muted-foreground">Panel de control de Inquieta Dulzura</p>
-      </motion.header>
+        <p className="mt-2 text-ink-soft">Panel de control de Inquieta Dulzura</p>
+      </header>
 
-      {/* KPI Cards Grid */}
       <motion.div
-        className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         variants={staggerContainer}
         initial="hidden"
         animate="visible"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       >
-        {statCards.map((stat) => (
-          <motion.div key={stat.label} variants={fadeUp} className="h-full">
-            <Card
-              className={`flex h-full flex-col transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg ${
-                stat.alert ? 'border-l-4 border-l-amber-500' : ''
-              }`}
-            >
-              <CardHeader className="flex flex-1 flex-row items-center gap-4 px-5 pt-5">
-                <div
-                  className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${
-                    stat.alert
-                      ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'
-                      : 'bg-brand-violet/10 text-brand-violet dark:bg-brand-violet/20'
-                  }`}
-                >
-                  <stat.icon className="size-6" />
-                </div>
-                <div className="flex-1">
-                  <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    {stat.label}
-                  </CardTitle>
-                  <p className="mt-1 text-2xl font-bold text-foreground">{stat.value}</p>
-                  {stat.subtitle && (
-                    <p className="text-sm text-muted-foreground">{stat.subtitle}</p>
-                  )}
-                </div>
-              </CardHeader>
-            </Card>
+        {statCards.map((card) => (
+          <motion.div key={card.label} variants={fadeUp}>
+            <div className="flex h-full flex-col rounded-xl border border-line/70 bg-white p-5 shadow-[0_10px_30px_rgba(58,39,74,0.06)] transition-transform hover:-translate-y-0.5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-medium tracking-wide text-ink-soft uppercase">
+                  {card.label}
+                </span>
+                <span className="flex size-9 items-center justify-center rounded-lg bg-lilac/25 text-lavender-deep">
+                  <card.icon className="size-4" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="font-display mt-3 text-2xl leading-none text-ink">
+                {card.amount !== undefined ? money(card.amount) : card.count}
+              </p>
+              {card.secondary ? (
+                <p className="mt-2 text-xs text-ink-soft">{card.secondary}</p>
+              ) : (
+                <p className="mt-2 text-xs text-ink-soft">
+                  {card.label === 'Clientes' ? 'registrados' : 'en catálogo'}
+                </p>
+              )}
+            </div>
           </motion.div>
         ))}
       </motion.div>
 
-      {/* Charts Row */}
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Sales Trend Chart */}
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-        >
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Tendencia de Ventas (30 días)</CardTitle>
-            </CardHeader>
-            <div className="px-5 pb-5">
-              {stats.ventasPorDia.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={stats.ventasPorDia}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+      {stats.stockBajoCount > 0 && (
+        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-mint/70 bg-mint/25 px-4 py-3">
+          <AlertTriangle className="size-4 shrink-0 text-mint-ink" aria-hidden="true" />
+          <p className="text-sm text-mint-ink">
+            {pluralize(stats.stockBajoCount, 'producto con stock bajo', 'productos con stock bajo')}
+          </p>
+          <Link
+            to="/inventario"
+            className="ml-auto text-sm font-medium text-mint-ink underline underline-offset-4"
+          >
+            Ver inventario
+          </Link>
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <Panel title="Ventas por día">
+          {stats.ventasPorDia.length === 0 ? (
+            <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-ink-soft">
+              <TrendingUp className="size-10 opacity-40" aria-hidden="true" />
+              <p>No hay datos de ventas para mostrar</p>
+            </div>
+          ) : (
+            <>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={stats.ventasPorDia}
+                    margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="ventasGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#a981c2" stopOpacity={0.45} />
+                        <stop offset="100%" stopColor="#a981c2" stopOpacity={0.03} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e6ddd3" vertical={false} />
                     <XAxis
                       dataKey="fecha"
-                      className="text-xs"
-                      tickFormatter={(value) => {
-                        const date = new Date(value);
-                        return `${date.getDate()}/${date.getMonth() + 1}`;
-                      }}
+                      tick={{ fill: '#5c5560', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={{ stroke: '#e6ddd3' }}
                     />
-                    <YAxis className="text-xs" />
+                    <YAxis
+                      yAxisId="money"
+                      tickFormatter={compactMoney}
+                      tick={{ fill: '#5c5560', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={64}
+                    />
+                    <YAxis
+                      yAxisId="count"
+                      orientation="right"
+                      allowDecimals={false}
+                      tick={{ fill: '#703081', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={32}
+                    />
                     <Tooltip
+                      formatter={(value, name) =>
+                        name === 'cantidad' ? [value, 'Cantidad'] : [money(Number(value)), 'Ventas']
+                      }
                       contentStyle={{
-                        backgroundColor: 'hsl(var(--card))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: '8px',
-                      }}
-                      formatter={(value: number, name: string) => [
-                        name === 'total' ? `$${value.toLocaleString()}` : value,
-                        name === 'total' ? 'Total' : 'Cantidad',
-                      ]}
-                      labelFormatter={(label) => {
-                        const date = new Date(label);
-                        return date.toLocaleDateString('es-AR');
+                        backgroundColor: '#fff8f0',
+                        border: '1px solid #e6ddd3',
+                        borderRadius: '12px',
+                        color: '#2d2a32',
+                        fontSize: '12px',
                       }}
                     />
                     <Area
-                      type="monotone"
-                      dataKey="cantidad"
-                      stroke="#8b5cf6"
-                      fill="#8b5cf6"
-                      fillOpacity={0.2}
-                      name="cantidad"
-                    />
-                    <Area
+                      yAxisId="money"
                       type="monotone"
                       dataKey="total"
-                      stroke="#06b6d4"
-                      fill="#06b6d4"
-                      fillOpacity={0.2}
                       name="total"
+                      stroke="#703081"
+                      strokeWidth={2}
+                      fill="url(#ventasGradient)"
+                    />
+                    <Line
+                      yAxisId="count"
+                      type="monotone"
+                      dataKey="cantidad"
+                      name="cantidad"
+                      stroke="#703081"
+                      strokeDasharray="4 3"
+                      strokeWidth={2}
+                      dot={false}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
-              ) : (
-                <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 text-muted-foreground">
-                  <TrendingUp className="size-10 opacity-40" />
-                  <p>No hay datos de ventas para mostrar</p>
-                </div>
-              )}
-            </div>
-          </Card>
-        </motion.div>
+              </div>
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.7rem] text-ink-soft">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-4 rounded-full bg-lavender" aria-hidden="true" />
+                  Facturación
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-0.5 w-4 rounded-full bg-lavender-deep" aria-hidden="true" />
+                  Cantidad de ventas (eje derecho)
+                </span>
+              </p>
+            </>
+          )}
+        </Panel>
 
-        {/* Payment Methods Chart */}
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-        >
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Métodos de Pago</CardTitle>
-            </CardHeader>
-            <div className="px-5 pb-5">
-              {stats.metodosPago.length > 0 ? (
-                stats.metodosPago.length === 1 ? (
-                  <div className="flex flex-col items-center justify-center py-8">
-                    <div
-                      className="mb-4 flex size-28 items-center justify-center rounded-full"
-                      style={{ backgroundColor: COLORS[0] + '20' }}
+        <Panel title="Métodos de Pago">
+          {metodosTotal === 0 ? (
+            <p className="py-10 text-center text-sm text-ink-soft">
+              Sin ventas registradas todavía
+            </p>
+          ) : hasPaymentSplit ? (
+            <div className="flex flex-col gap-4">
+              <div className="relative h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={stats.metodosPago}
+                      dataKey="total"
+                      nameKey="metodo"
+                      innerRadius={52}
+                      outerRadius={80}
+                      paddingAngle={3}
+                      stroke="#fff8f0"
+                      strokeWidth={2}
                     >
-                      <DollarSign className="size-12" style={{ color: COLORS[0] }} />
-                    </div>
-                    <p className="text-lg font-semibold capitalize">
-                      {stats.metodosPago[0].metodo.replace(/_/g, ' ')}
-                    </p>
-                    <p className="text-3xl font-bold">
-                      ${stats.metodosPago[0].total.toLocaleString()}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {stats.metodosPago[0].cantidad} venta
-                      {stats.metodosPago[0].cantidad !== 1 ? 's' : ''}
-                    </p>
-                  </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height={320}>
-                    <PieChart>
-                      <Pie
-                        data={stats.metodosPago}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={110}
-                        paddingAngle={4}
-                        labelLine
-                        label={({ metodo, percent }) =>
-                          `${metodo} (${(percent * 100).toFixed(0)}%)`
-                        }
-                        dataKey="total"
-                        nameKey="metodo"
-                      >
-                        {stats.metodosPago.map((_, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(value: number) => [`$${value.toLocaleString()}`, 'Total']}
-                      />
-                      <Legend
-                        formatter={(value) => (
-                          <span className="text-sm text-foreground">{value}</span>
-                        )}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                )
-              ) : (
-                <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 text-muted-foreground">
-                  <DollarSign className="size-10 opacity-40" />
-                  <p>No hay datos de métodos de pago para mostrar</p>
-                </div>
-              )}
+                      {stats.metodosPago.map((entry, index) => (
+                        <Cell key={entry.metodo} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value: number) => money(value)}
+                      contentStyle={{
+                        backgroundColor: '#fff8f0',
+                        border: '1px solid #e6ddd3',
+                        borderRadius: '12px',
+                        color: '#2d2a32',
+                        fontSize: '12px',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="space-y-2">
+                {stats.metodosPago.map((entry, index) => (
+                  <li key={entry.metodo} className="flex items-center gap-2 text-sm">
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}
+                    />
+                    <span className="capitalize text-ink">{entry.metodo.replace(/_/g, ' ')}</span>
+                    <span className="ml-auto text-xs tabular-nums text-ink-soft">
+                      {Math.round((entry.total / metodosTotal) * 100)}%
+                    </span>
+                    <span className="w-20 text-right tabular-nums text-ink">
+                      {money(entry.total)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </Card>
-        </motion.div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 py-8">
+              <span className="size-3 rounded-full bg-lavender" aria-hidden="true" />
+              <p className="text-sm capitalize text-ink">
+                {stats.metodosPago[0].metodo.replace(/_/g, ' ')}
+              </p>
+              <p className="font-display text-2xl text-ink">{money(stats.metodosPago[0].total)}</p>
+              <p className="text-xs text-ink-soft">
+                {pluralize(stats.metodosPago[0].cantidad, 'venta', 'ventas')} · 100%
+              </p>
+            </div>
+          )}
+        </Panel>
       </div>
 
-      {/* Bottom Row */}
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Top Products Table */}
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel
+          title="Top 5 Productos (30 días)"
+          action={
+            <Link to="/historial-ventas" className="text-sm text-lavender-deep no-underline">
+              Ver historial
+            </Link>
+          }
         >
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Top 5 Productos (30 días)</CardTitle>
-            </CardHeader>
-            <div className="px-5 pb-5">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b text-left text-sm font-medium text-muted-foreground">
-                    <th className="pb-2">Producto</th>
-                    <th className="pb-2 text-right">Cantidad</th>
-                    <th className="pb-2 text-right">Total</th>
+          {stats.topProductos.length === 0 ? (
+            <p className="py-10 text-center text-sm text-ink-soft">
+              Sin ventas registradas todavía
+            </p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-[11px] tracking-wide text-ink-soft uppercase">
+                  <th className="pb-3 font-medium">Producto</th>
+                  <th className="pb-3 text-right font-medium">Cantidad</th>
+                  <th className="pb-3 text-right font-medium">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/70">
+                {stats.topProductos.map((producto) => (
+                  <tr key={producto.producto_id}>
+                    <td className="py-3 pr-4 font-medium text-ink">{producto.nombre}</td>
+                    <td className="py-3 text-right tabular-nums text-ink-soft">
+                      {producto.cantidad}
+                    </td>
+                    <td className="py-3 text-right tabular-nums text-ink">
+                      {money(producto.total)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {stats.topProductos.map((producto) => (
-                    <tr key={producto.producto_id} className="border-b last:border-0">
-                      <td className="py-3 text-sm font-medium">{producto.nombre}</td>
-                      <td className="py-3 text-right text-sm">{producto.cantidad}</td>
-                      <td className="py-3 text-right text-sm">
-                        ${producto.total.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                  {stats.topProductos.length === 0 && (
-                    <tr>
-                      <td colSpan={3} className="py-3 text-center text-sm text-muted-foreground">
-                        No hay datos de ventas
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </motion.div>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
 
-        {/* Stock Alerts */}
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
+        <Panel
+          title="Alertas de Stock Bajo"
+          action={
+            <Link to="/inventario" className="text-sm text-lavender-deep no-underline">
+              Ver todo
+            </Link>
+          }
         >
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Alertas de Stock Bajo</CardTitle>
-            </CardHeader>
-            <div className="px-5 pb-5">
-              {stats.stockBajo.length > 0 ? (
-                <ul className="space-y-3">
-                  {stats.stockBajo.map((producto) => (
-                    <li
-                      key={producto.producto_id}
-                      className="flex items-center justify-between rounded-lg bg-amber-50 p-3 dark:bg-amber-900/20"
-                    >
-                      <div>
-                        <p className="text-sm font-medium">{producto.nombre}</p>
-                        <p className="text-xs text-muted-foreground">{producto.unidad_medida}</p>
-                      </div>
-                      <span className="text-sm font-bold text-amber-600">
-                        {producto.cantidad_disponible}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="py-3 text-center text-sm text-muted-foreground">
-                  No hay productos con stock bajo
-                </p>
-              )}
-            </div>
-          </Card>
-        </motion.div>
+          {stats.stockBajo.length === 0 ? (
+            <p className="py-10 text-center text-sm text-ink-soft">
+              No hay productos con stock bajo
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {stats.stockBajo.map((item) => (
+                <li
+                  key={item.producto_id}
+                  className="flex items-center gap-3 rounded-lg border border-mint/60 bg-mint/15 px-3 py-2.5"
+                >
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+                    {item.nombre}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs tabular-nums text-mint-ink ring-1 ring-mint/60">
+                    <span>{item.cantidad_disponible}</span> <span>{item.unidad_medida}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
 
-      {/* Quick Actions Section */}
-      <section>
-        <h2 className="mb-4 text-xl font-semibold text-foreground sm:mb-6 sm:text-2xl">
-          Accesos Rápidos
-        </h2>
-        <motion.div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-        >
-          {quickActions.map((action) => (
-            <motion.div key={action.to} variants={fadeUp} className="h-full">
-              <Link to={action.to} className="block h-full no-underline">
-                <Card className="h-full transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg hover:ring-brand-violet">
-                  <CardHeader className="flex flex-col items-start gap-4">
-                    <div className="flex size-12 items-center justify-center rounded-xl bg-brand-violet/10 text-brand-violet transition-colors group-hover/card:bg-brand-violet group-hover/card:text-white dark:bg-brand-violet/20">
-                      <action.icon className="size-6" />
-                    </div>
-                    <CardTitle className="text-base">{action.label}</CardTitle>
-                    <CardDescription>{action.desc}</CardDescription>
-                  </CardHeader>
-                </Card>
-              </Link>
+      <motion.section
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+        className="mt-6"
+      >
+        <h2 className="font-display mb-3 text-lg text-ink">Accesos Rápidos</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[
+            {
+              to: '/inventario',
+              label: 'Gestionar Inventario',
+              description: 'Stock disponible',
+              icon: Package,
+            },
+            {
+              to: '/recetas',
+              label: 'Ver Recetas',
+              description: 'Gestionar el recetario',
+              icon: BookOpen,
+            },
+            {
+              to: '/ventas',
+              label: 'Registrar Venta',
+              description: 'Cargar una venta',
+              icon: ShoppingBag,
+            },
+            {
+              to: '/contenido-digital',
+              label: 'Contenido Digital',
+              description: 'Textos e imágenes del sitio',
+              icon: Image,
+            },
+            {
+              to: '/categorias',
+              label: 'Categorías',
+              description: 'Organizar el catálogo',
+              icon: Tags,
+            },
+          ].map((action) => (
+            <motion.div key={action.to} variants={fadeUp}>
+              <QuickAction {...action} />
             </motion.div>
           ))}
-        </motion.div>
-      </section>
+        </div>
+      </motion.section>
     </div>
   );
 };

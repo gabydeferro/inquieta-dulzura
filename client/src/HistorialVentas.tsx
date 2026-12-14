@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { History, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { History, ChevronLeft, ChevronRight, X, Filter } from 'lucide-react';
 
 const PAGE_SIZE = 20;
 
@@ -49,6 +49,11 @@ const emptyFilters: Filters = {
   metodo_pago: '',
   cliente_id: '',
 };
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
+
+const filterLabelClass = 'text-[0.65rem] tracking-wider text-ink-soft uppercase';
 
 const HistorialVentas: React.FC = () => {
   const { showNotification } = useNotification();
@@ -125,27 +130,36 @@ const HistorialVentas: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-[1400px]">
       {/* Header */}
       <motion.header className="mb-6" variants={fadeUp} initial="hidden" animate="visible">
-        <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-          <History className="size-7 sm:size-8 lg:size-9 text-brand-violet" />
+        <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+            <History className="size-5" aria-hidden="true" />
+          </span>
           Historial de Ventas
         </h1>
-        <p className="text-muted-foreground">Consulta y filtra el historial de ventas realizadas</p>
+        <p className="mt-2 text-ink-soft">Consulta y filtra el historial de ventas realizadas</p>
       </motion.header>
 
       {/* Filters */}
       <motion.div
-        className="mb-4 rounded-lg border border-border/50 bg-card p-4"
+        className={`${panelClass} mb-4 p-5`}
         variants={fadeIn}
         initial="hidden"
         animate="visible"
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <p className="mb-4 flex items-center gap-2 text-sm font-medium text-ink">
+          <Filter className="size-4 text-lavender-deep" aria-hidden="true" />
+          Filtros
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="grid gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Fecha desde</label>
+            <label htmlFor="fecha-desde" className={filterLabelClass}>
+              Fecha desde
+            </label>
             <Input
+              id="fecha-desde"
               type="date"
               value={filters.fecha_desde}
               onChange={(e) => handleFilterChange('fecha_desde', e.target.value)}
@@ -153,8 +167,11 @@ const HistorialVentas: React.FC = () => {
           </div>
 
           <div className="grid gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Fecha hasta</label>
+            <label htmlFor="fecha-hasta" className={filterLabelClass}>
+              Fecha hasta
+            </label>
             <Input
+              id="fecha-hasta"
               type="date"
               value={filters.fecha_hasta}
               onChange={(e) => handleFilterChange('fecha_hasta', e.target.value)}
@@ -162,12 +179,14 @@ const HistorialVentas: React.FC = () => {
           </div>
 
           <div className="grid gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Metodo de pago</label>
+            <label htmlFor="metodo-pago-filter" className={filterLabelClass}>
+              Metodo de pago
+            </label>
             <Select
               value={filters.metodo_pago || 'all'}
               onValueChange={(v) => handleFilterChange('metodo_pago', v === 'all' ? '' : v)}
             >
-              <SelectTrigger>
+              <SelectTrigger id="metodo-pago-filter">
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
@@ -182,12 +201,14 @@ const HistorialVentas: React.FC = () => {
           </div>
 
           <div className="grid gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Cliente</label>
+            <label htmlFor="cliente-filter" className={filterLabelClass}>
+              Cliente
+            </label>
             <Select
               value={filters.cliente_id || 'all'}
               onValueChange={(v) => handleFilterChange('cliente_id', v === 'all' ? '' : v)}
             >
-              <SelectTrigger>
+              <SelectTrigger id="cliente-filter">
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
@@ -203,8 +224,13 @@ const HistorialVentas: React.FC = () => {
         </div>
 
         {hasActiveFilters && (
-          <div className="mt-3 flex justify-end">
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
+          <div className="mt-4 flex justify-end">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearFilters}
+              className="text-ink-soft hover:bg-cream-deep hover:text-plum"
+            >
               <X className="size-4" />
               Limpiar filtros
             </Button>
@@ -215,7 +241,7 @@ const HistorialVentas: React.FC = () => {
       {/* Pagination Controls (top) */}
       {data && data.total > PAGE_SIZE && (
         <motion.div
-          className="mb-3 flex items-center justify-end gap-2 text-sm text-muted-foreground"
+          className="mb-3 flex items-center justify-end gap-2 text-sm text-ink-soft"
           variants={fadeUp}
           initial="hidden"
           animate="visible"
@@ -226,6 +252,7 @@ const HistorialVentas: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
+            className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
@@ -234,6 +261,7 @@ const HistorialVentas: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
+            className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
@@ -244,17 +272,17 @@ const HistorialVentas: React.FC = () => {
 
       {/* Table */}
       {loading ? (
-        <div className="flex min-h-[30vh] items-center justify-center text-muted-foreground">
+        <div className="flex min-h-[30vh] items-center justify-center text-ink-soft">
           Cargando historial...
         </div>
       ) : !data || data.data.length === 0 ? (
         <motion.div
-          className="flex min-h-[30vh] flex-col items-center justify-center gap-2 text-muted-foreground"
+          className={`${panelClass} flex min-h-[30vh] flex-col items-center justify-center gap-3 px-6 py-16 text-ink-soft`}
           variants={fadeIn}
           initial="hidden"
           animate="visible"
         >
-          <History className="size-12 opacity-30" />
+          <History className="size-12 opacity-30" aria-hidden="true" />
           <p>
             {hasActiveFilters
               ? 'No se encontraron ventas con los filtros aplicados'
@@ -262,40 +290,62 @@ const HistorialVentas: React.FC = () => {
           </p>
         </motion.div>
       ) : (
-        <div className="rounded-lg border border-border/50">
+        <motion.div
+          className={`${panelClass} overflow-hidden`}
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
+        >
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Fecha</TableHead>
-                <TableHead className="hidden sm:table-cell">Cliente</TableHead>
-                <TableHead className="hidden md:table-cell">Productos</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="hidden sm:table-cell">Metodo Pago</TableHead>
+              <TableRow className="border-line/70 bg-cream-deep/60 hover:bg-cream-deep/60">
+                <TableHead className="text-[0.7rem] tracking-wider text-ink-soft uppercase">
+                  Fecha
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase sm:table-cell">
+                  Cliente
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase md:table-cell">
+                  Productos
+                </TableHead>
+                <TableHead className="text-right text-[0.7rem] tracking-wider text-ink-soft uppercase">
+                  Total
+                </TableHead>
+                <TableHead className="hidden text-[0.7rem] tracking-wider text-ink-soft uppercase sm:table-cell">
+                  Metodo Pago
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.data.map((venta) => (
-                <TableRow key={venta.id}>
-                  <TableCell className="font-medium whitespace-nowrap">
+                <TableRow
+                  key={venta.id}
+                  className="border-line/50 transition-colors hover:bg-cream-deep/40"
+                >
+                  <TableCell className="font-medium whitespace-nowrap text-ink">
                     {formatDate(venta.fecha_venta)}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell text-muted-foreground">
-                    {venta.cliente_nombre || <span className="italic opacity-50">Sin cliente</span>}
+                  <TableCell className="hidden text-ink-soft sm:table-cell">
+                    {venta.cliente_nombre || (
+                      <span className="text-ink-soft/60 italic">Sin cliente</span>
+                    )}
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-muted-foreground max-w-[300px] truncate">
-                    {venta.productos || <span className="italic opacity-50">—</span>}
+                  <TableCell className="hidden max-w-[300px] truncate text-ink-soft md:table-cell">
+                    {venta.productos || <span className="text-ink-soft/60 italic">—</span>}
                   </TableCell>
-                  <TableCell className="text-right font-medium whitespace-nowrap">
+                  <TableCell className="font-display text-right whitespace-nowrap tabular-nums text-ink">
                     {formatCurrency(venta.total)}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell capitalize">
-                    {venta.metodo_pago.replace('_', ' ')}
+                  <TableCell className="hidden sm:table-cell">
+                    <span className="inline-block rounded-full bg-lilac/25 px-2.5 py-0.5 text-xs font-medium text-lavender-deep capitalize">
+                      {venta.metodo_pago.replace('_', ' ')}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </div>
+        </motion.div>
       )}
 
       {/* Pagination Controls (bottom) */}
@@ -309,17 +359,19 @@ const HistorialVentas: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
+            className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
             <ChevronLeft className="size-4" /> Anterior
           </Button>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-ink-soft">
             Pagina {page} de {totalPages}
           </span>
           <Button
             variant="outline"
             size="sm"
+            className="border-line text-ink-soft hover:bg-cream-deep hover:text-plum"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
