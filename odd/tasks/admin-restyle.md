@@ -27,8 +27,11 @@ First slice of moving the admin area onto the editorial design system already us
 - **S19** The `/inventario` screen renders on the editorial tokens: Playfair `font-medium` title "Inventario de Productos" with a lilac icon badge, the subtitle "Gestión de productos y stock", a plum "Nuevo Producto" action, a summary strip (product count + "requieren reposición" count) and product cards as white line-bordered panels with a lilac accent.
 - **S20** Product cards keep the existing data contract: name, description, SKU badge, price rendered as `$N.NN` with two decimals, optional cost, stock line "N unidad" plus "Mín: N", the "Stock bajo" badge when stock is at or under the minimum, the warning accent for low/empty stock, and the edit/delete actions with their `title` attributes.
 - **S21** The product dialog keeps its full form contract: labels "Nombre *", "SKU", "Categoría *", "Descripción", "Precio *", "Costo", "Cantidad Disponible *", "Cantidad Mínima *", "Unidad", the "Editar Producto"/"Nuevo Producto" titles, "Cancelar"/"Actualizar"/"Crear" actions, the recipe-linking block when editing, and the unchanged `create`/`update` payloads. `Inventario.test.tsx` stays untouched and green (10/10).
+- **S22** The `/clientes` screen renders on the editorial tokens: Playfair `font-medium` title "Clientes" with a lilac icon badge, subtitle "Gestion de clientes registrados", plum "Nuevo Cliente" action, a search field on the cream palette, and the client table inside a white line-bordered panel with a cream-deep header row, initials avatar per row and icon-prefixed contact data.
+- **S23** The client screen keeps its wire contract: `getClientes(query, page, 20)` with the 300 ms debounce, the responsive column hiding (`sm`/`md`/`lg`), the em-dash placeholders for missing data, the pagination labels ("Pagina X de Y (N clientes)", "Anterior", "Siguiente"), the empty/search-empty states, and the `create`/`update`/`delete` payloads with empty optionals stripped.
+- **S24** A new `Clientes.test.tsx` covers the loading, header, table data, empty state, debounced search, create dialog, prefilled edit dialog, successful create, rejected empty submit, confirmed delete and pagination controls.
 
-Risk: none (presentational only; no data, auth, contract or concurrency change).
+Risk: item 6 was considered for `Clientes.tsx` because the screen had no test at all; the new `Clientes.test.tsx` closes that gap, so the change lands with regression coverage and no data, auth, contract or concurrency change.
 
 ## Tasks
 
@@ -38,6 +41,7 @@ Risk: none (presentational only; no data, auth, contract or concurrency change).
 - [x] T4 Update `__tests__/Dashboard.test.tsx` to the new UI — S14 · RED observed before T2, GREEN after
 - [x] T5 Restyle `Recetas.tsx` on the editorial system without touching `Recetas.test.tsx` — S15-S18 · tests baseline GREEN 22/22 before and after (RED not applicable: the existing suite already pins the contract that had to be preserved)
 - [x] T6 Restyle `Inventario.tsx` on the editorial system without touching `Inventario.test.tsx` — S19-S21 · tests GREEN 10/10 before and after (same RED reasoning as T5)
+- [x] T7 Close the `Clientes.tsx` coverage gap and restyle it — S22-S24 · `Clientes.test.tsx` written first, GREEN 11/11 against the OLD component (baseline), then GREEN 11/11 after the restyle
 
 ## Log
 
@@ -55,3 +59,5 @@ Risk: none (presentational only; no data, auth, contract or concurrency change).
 - **L12** Verification: `tsc --noEmit` clean, `eslint` 0 errors (the 4 warnings are the pre-existing `set-state-in-effect` / `exhaustive-deps` pairs on the two load effects), prettier clean after `--write`, `npm run build` OK, and `Recetas` + `Dashboard` + `AdminLayout` suites 41/41 green.
 - **L13** `.env` was audited after spotting live secrets in it: NOT tracked (`git log -- .env` → 0 commits, `.gitignore:15`), and both committed examples (`.env.example`, `.env.cloudinary.example`) hold placeholders only. No rotation needed for git exposure.
 - **L14** Inventario note: the test asserts `$250.00` (two decimals), the `50 unidades` spacing and a single "Stock bajo" match, so the new summary strip was worded "requieren reposición" to avoid a duplicate text match. `Card`/`CardHeader` were dropped in favor of the panel treatment. Verification: tsc clean, eslint 0 errors (2 pre-existing warnings), prettier clean, build OK, Inventario + Recetas + Dashboard 46/46 green.
+- **L15** `Clientes.tsx` had NO test file. Wrote `Clientes.test.tsx` (11 cases) and ran it against the untouched component first: 11/11 green, so the baseline is the contract. First draft failed `tsc` on the axios mock cast (`{ data: {...} as unknown as AxiosResponse }` produced `{ data: AxiosResponse }`); fixed by casting the whole helper to `AxiosResponse<PaginatedResponse<Cliente>>`.
+- **L16** Clientes verification: tsc clean, eslint 0 errors (2 pre-existing warnings), prettier clean, build OK, Clientes + Inventario + Recetas + Dashboard + AdminLayout 62/62 green.
