@@ -2,7 +2,7 @@
 
 Branch: `feat/admin-editorial-restyle` · Delivery: work-unit commits, single PR · Tests: `cd client && npx vitest run src/__tests__/Dashboard.test.tsx`
 
-First slice of moving the admin area onto the editorial design system already used by the public site (LandingPage, Catalogo, Carrito, Checkout, PublicLayout). Source of truth for the visual target: Stitch screen `projects/9113057689956601748/screens/9ef7ef48a2ae4f57a185c46067e0e3bc` ("Inquieta Dulzura — Panel de control"), generated on design system `assets/3cf62b8d8002479ea781b481a6c1a152`.
+Ongoing migration of the admin area onto the editorial design system already used by the public site (LandingPage, Catalogo, Carrito, Checkout, PublicLayout). Done: shell + Dashboard, Recetas, Inventario, Clientes, Ventas. Pending: Ingredientes, HistorialVentas, Categorias, ContenidoDigital, Login. Source of truth for the visual target: Stitch screen `projects/9113057689956601748/screens/9ef7ef48a2ae4f57a185c46067e0e3bc` ("Inquieta Dulzura — Panel de control"), generated on design system `assets/3cf62b8d8002479ea781b481a6c1a152`.
 
 ## Specs
 
@@ -31,7 +31,11 @@ First slice of moving the admin area onto the editorial design system already us
 - **S23** The client screen keeps its wire contract: `getClientes(query, page, 20)` with the 300 ms debounce, the responsive column hiding (`sm`/`md`/`lg`), the em-dash placeholders for missing data, the pagination labels ("Pagina X de Y (N clientes)", "Anterior", "Siguiente"), the empty/search-empty states, and the `create`/`update`/`delete` payloads with empty optionals stripped.
 - **S24** A new `Clientes.test.tsx` covers the loading, header, table data, empty state, debounced search, create dialog, prefilled edit dialog, successful create, rejected empty submit, confirmed delete and pagination controls.
 
-Risk: item 6 was considered for `Clientes.tsx` because the screen had no test at all; the new `Clientes.test.tsx` closes that gap, so the change lands with regression coverage and no data, auth, contract or concurrency change.
+- **S25** The `/ventas` screen renders on the editorial tokens: Playfair `font-medium` title "Ventas" with a lilac icon badge, subtitle "Punto de venta", a three-panel stat strip ("Ventas Hoy", "Total Hoy", "Promedio") and section headings "Buscar Productos", "Carrito", "Historial de Ventas" with icon accents.
+- **S26** The POS wire contract is untouched: `ProductSearch`/`CartSummary`/`PaymentSelector` are rendered as-is with the same props, `getVentas`/`createVenta`/`createMPPreference` calls, `ventaCreateSchema` validation, the MP return-URL notifications, the visibility auto-refresh, the error banner, and the `Cargando ventas...` loading state.
+- **S27** Sales history cards keep every field: "Venta #N", formatted date, "Cliente", "Método de Pago", "Estado", "Productos (N)" and the per-line `cantidadx nombre` + `$N.NN` subtotal. `Ventas.test.tsx` stays untouched and green (10/10).
+
+Risk: none. `PaymentSelector`, `CartSummary` and `ProductSearch` are not modified, so the payment and cart contracts other screens' tests depend on stay byte-identical; no data, auth, public-contract or concurrency change.
 
 ## Tasks
 
@@ -42,6 +46,7 @@ Risk: item 6 was considered for `Clientes.tsx` because the screen had no test at
 - [x] T5 Restyle `Recetas.tsx` on the editorial system without touching `Recetas.test.tsx` — S15-S18 · tests baseline GREEN 22/22 before and after (RED not applicable: the existing suite already pins the contract that had to be preserved)
 - [x] T6 Restyle `Inventario.tsx` on the editorial system without touching `Inventario.test.tsx` — S19-S21 · tests GREEN 10/10 before and after (same RED reasoning as T5)
 - [x] T7 Close the `Clientes.tsx` coverage gap and restyle it — S22-S24 · `Clientes.test.tsx` written first, GREEN 11/11 against the OLD component (baseline), then GREEN 11/11 after the restyle
+- [x] T8 Restyle `Ventas.tsx` on the editorial system without touching `Ventas.test.tsx` — S25-S27 · tests baseline GREEN 10/10 before and after (same RED reasoning as T5; the child POS components are the contract)
 
 ## Log
 
@@ -61,3 +66,4 @@ Risk: item 6 was considered for `Clientes.tsx` because the screen had no test at
 - **L14** Inventario note: the test asserts `$250.00` (two decimals), the `50 unidades` spacing and a single "Stock bajo" match, so the new summary strip was worded "requieren reposición" to avoid a duplicate text match. `Card`/`CardHeader` were dropped in favor of the panel treatment. Verification: tsc clean, eslint 0 errors (2 pre-existing warnings), prettier clean, build OK, Inventario + Recetas + Dashboard 46/46 green.
 - **L15** `Clientes.tsx` had NO test file. Wrote `Clientes.test.tsx` (11 cases) and ran it against the untouched component first: 11/11 green, so the baseline is the contract. First draft failed `tsc` on the axios mock cast (`{ data: {...} as unknown as AxiosResponse }` produced `{ data: AxiosResponse }`); fixed by casting the whole helper to `AxiosResponse<PaginatedResponse<Cliente>>`.
 - **L16** Clientes verification: tsc clean, eslint 0 errors (2 pre-existing warnings), prettier clean, build OK, Clientes + Inventario + Recetas + Dashboard + AdminLayout 62/62 green.
+- **L17** Ventas note: `ProductSearch`, `CartSummary` and `PaymentSelector` were left byte-identical on purpose — the suite reaches the POS through their accessible names ("Método de Pago", "Carrito vacío", "Confirmar Venta", "N items"), so only the `Ventas.tsx` wrapper was rewritten. `Card*` was dropped for the panel treatment; the history card label stays "Método de Pago" exactly as before. Verification: tsc clean, eslint 0 errors (1 pre-existing `set-state-in-effect` warning), prettier clean after `--write`, build OK, full client suite 248/248 across 29 files.

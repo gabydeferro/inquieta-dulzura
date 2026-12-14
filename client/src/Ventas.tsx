@@ -11,8 +11,21 @@ import { Producto } from './types/Producto';
 import { VentaResponse } from './types/Venta';
 import { ventaCreateSchema } from './schemas/venta.schema';
 import { useNotification } from './contexts/NotificationContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, BarChart3, TrendingUp } from 'lucide-react';
+import {
+  DollarSign,
+  BarChart3,
+  TrendingUp,
+  Receipt,
+  Search,
+  ShoppingBag,
+  History,
+  AlertCircle,
+} from 'lucide-react';
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
+
+const statLabelClass = 'text-[0.65rem] tracking-wider text-ink-soft uppercase';
 
 const Ventas = (): ReactNode => {
   const { items, total, itemCount, dispatch } = useCart();
@@ -183,83 +196,69 @@ const Ventas = (): ReactNode => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
+      <div className="flex min-h-[40vh] items-center justify-center text-ink-soft">
         Cargando ventas...
       </div>
     );
   }
 
+  const totalHoy = Number(ventas.reduce((sum, v) => sum + Number(v.total), 0));
+
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
-      <header className="mb-6">
-        <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-          <DollarSign className="size-7 sm:size-8 lg:size-9 text-brand-violet" />
+    <div className="mx-auto max-w-[1400px]">
+      <motion.header className="mb-6" variants={fadeUp} initial="hidden" animate="visible">
+        <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+            <DollarSign className="size-5" aria-hidden="true" />
+          </span>
           Ventas
         </h1>
-        <p className="text-muted-foreground">Punto de venta</p>
-      </header>
+        <p className="mt-2 text-ink-soft">Punto de venta</p>
+      </motion.header>
 
       {/* Error banner */}
       {error && (
-        <div className="mb-4 rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
       {/* Stats */}
       <motion.div
-        className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3"
+        className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-3"
         variants={staggerContainer}
         initial="hidden"
         animate="visible"
       >
-        <motion.div variants={fadeUp}>
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-3 pb-2">
-              <BarChart3 className="size-8 text-muted-foreground" />
-              <div>
-                <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                  Ventas Hoy
-                </p>
-                <p className="text-2xl font-bold text-foreground">{ventas.length}</p>
-              </div>
-            </CardHeader>
-          </Card>
+        <motion.div variants={fadeUp} className={`${panelClass} flex items-center gap-4 p-5`}>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-cream-deep text-lavender-deep">
+            <BarChart3 className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className={statLabelClass}>Ventas Hoy</p>
+            <p className="font-display text-2xl tabular-nums text-ink">{ventas.length}</p>
+          </div>
         </motion.div>
-        <motion.div variants={fadeUp}>
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-3 pb-2">
-              <DollarSign className="size-8 text-muted-foreground" />
-              <div>
-                <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                  Total Hoy
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  ${Number(ventas.reduce((sum, v) => sum + Number(v.total), 0)).toFixed(2)}
-                </p>
-              </div>
-            </CardHeader>
-          </Card>
+        <motion.div variants={fadeUp} className={`${panelClass} flex items-center gap-4 p-5`}>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-mint/30 text-mint-ink">
+            <DollarSign className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className={statLabelClass}>Total Hoy</p>
+            <p className="font-display text-2xl tabular-nums text-ink">${totalHoy.toFixed(2)}</p>
+          </div>
         </motion.div>
-        <motion.div variants={fadeUp}>
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-3 pb-2">
-              <TrendingUp className="size-8 text-muted-foreground" />
-              <div>
-                <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                  Promedio
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  $
-                  {ventas.length > 0
-                    ? (
-                        Number(ventas.reduce((sum, v) => sum + Number(v.total), 0)) / ventas.length
-                      ).toFixed(2)
-                    : '0.00'}
-                </p>
-              </div>
-            </CardHeader>
-          </Card>
+        <motion.div variants={fadeUp} className={`${panelClass} flex items-center gap-4 p-5`}>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-lilac/25 text-plum">
+            <TrendingUp className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className={statLabelClass}>Promedio</p>
+            <p className="font-display text-2xl tabular-nums text-ink">
+              ${ventas.length > 0 ? (totalHoy / ventas.length).toFixed(2) : '0.00'}
+            </p>
+          </div>
         </motion.div>
       </motion.div>
 
@@ -267,13 +266,19 @@ const Ventas = (): ReactNode => {
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: Product Search */}
         <div>
-          <h2 className="mb-3 text-lg font-bold text-foreground">Buscar Productos</h2>
+          <h2 className="font-display mb-3 flex items-center gap-2 text-lg text-ink">
+            <Search className="size-4 text-lavender-deep" aria-hidden="true" />
+            Buscar Productos
+          </h2>
           <ProductSearch onAddToCart={handleAddToCart} />
         </div>
 
         {/* Right: Cart Summary */}
         <div>
-          <h2 className="mb-3 text-lg font-bold text-foreground">Carrito</h2>
+          <h2 className="font-display mb-3 flex items-center gap-2 text-lg text-ink">
+            <ShoppingBag className="size-4 text-lavender-deep" aria-hidden="true" />
+            Carrito
+          </h2>
           <CartSummary
             items={items}
             total={total}
@@ -289,51 +294,57 @@ const Ventas = (): ReactNode => {
 
       {/* Sales History */}
       <div className="mt-8">
-        <h2 className="mb-4 text-xl font-bold text-foreground">Historial de Ventas</h2>
+        <h2 className="font-display mb-4 flex items-center gap-2 text-xl text-ink">
+          <History className="size-5 text-lavender-deep" aria-hidden="true" />
+          Historial de Ventas
+        </h2>
         <div className="space-y-4">
           {ventas.map((venta) => (
-            <Card key={venta.id} className="border-l-4 border-l-emerald-500">
-              <CardHeader className="flex flex-row items-start justify-between pb-2">
-                <div>
-                  <CardTitle className="text-base">Venta #{venta.id}</CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    {formatearFecha(venta.fecha_venta)}
-                  </p>
+            <motion.article
+              key={venta.id}
+              className={`${panelClass} overflow-hidden border-l-4 border-l-mint`}
+              variants={fadeUp}
+              initial="hidden"
+              animate="visible"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-5 py-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-cream-deep text-lavender-deep">
+                    <Receipt className="size-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-base text-ink">Venta #{venta.id}</h3>
+                    <p className="text-xs text-ink-soft">{formatearFecha(venta.fecha_venta)}</p>
+                  </div>
                 </div>
-                <span className="text-xl font-bold text-emerald-600">
+                <span className="font-display text-xl tabular-nums text-mint-ink">
                   ${Number(venta.total).toFixed(2)}
                 </span>
-              </CardHeader>
+              </div>
 
-              <CardContent>
+              <div className="px-5 py-4">
                 <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {venta.cliente_nombre && (
                     <div>
-                      <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                        Cliente
-                      </p>
-                      <p className="text-sm text-foreground">{venta.cliente_nombre}</p>
+                      <p className={statLabelClass}>Cliente</p>
+                      <p className="text-sm text-ink">{venta.cliente_nombre}</p>
                     </div>
                   )}
                   <div>
-                    <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                      Método de Pago
-                    </p>
-                    <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                    <p className={statLabelClass}>Método de Pago</p>
+                    <span className="inline-block rounded-full bg-mint/30 px-2.5 py-0.5 text-xs font-semibold text-mint-ink">
                       {venta.metodo_pago}
                     </span>
                   </div>
                   <div>
-                    <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                      Estado
-                    </p>
+                    <p className={statLabelClass}>Estado</p>
                     <span
-                      className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${
+                      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         venta.estado === 'completada'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                          ? 'bg-mint/30 text-mint-ink'
                           : venta.estado === 'pendiente'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                            : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-red-100 text-red-800'
                       }`}
                     >
                       {venta.estado}
@@ -341,20 +352,25 @@ const Ventas = (): ReactNode => {
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-muted/50 p-3">
-                  <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                <div className="rounded-lg bg-cream-deep/70 p-3">
+                  <p className="mb-2 text-xs font-medium text-ink-soft">
                     Productos ({venta.productos.length})
                   </p>
                   <ul className="space-y-1">
                     {venta.productos.map((prod, idx) => (
-                      <li key={idx} className="text-xs text-muted-foreground">
-                        {prod.cantidad}x {prod.nombre} — ${Number(prod.subtotal).toFixed(2)}
+                      <li key={idx} className="flex justify-between gap-3 text-xs text-ink-soft">
+                        <span>
+                          {prod.cantidad}x {prod.nombre}
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          ${Number(prod.subtotal).toFixed(2)}
+                        </span>
                       </li>
                     ))}
                   </ul>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </motion.article>
           ))}
         </div>
       </div>
