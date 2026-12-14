@@ -492,7 +492,12 @@ const Inventario = (): ReactNode => {
                     <div className="mt-auto flex items-center justify-between border-t border-line/70 pt-3">
                       <span className="flex items-center gap-1 text-[0.65rem] tracking-wider text-ink-soft/70 uppercase">
                         <Tag className="size-3" aria-hidden="true" />
-                        {producto.categoria_id ? `Cat. ${producto.categoria_id}` : 'Sin categoría'}
+                        {producto.categoria_id
+                          ? `Cat. ${
+                              categorias.find((cat) => cat.id === producto.categoria_id)?.nombre ??
+                              producto.categoria_id
+                            }`
+                          : 'Sin categoría'}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <Button

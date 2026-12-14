@@ -126,7 +126,9 @@ function AnimatedRoutes() {
             path="/categorias"
             element={
               <PrivateRoute>
-                <Categorias />
+                <AdminRoute>
+                  <Categorias />
+                </AdminRoute>
               </PrivateRoute>
             }
           />

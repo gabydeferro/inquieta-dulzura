@@ -326,10 +326,12 @@ const HistorialVentas: React.FC = () => {
                     {formatDate(venta.fecha_venta)}
                   </TableCell>
                   <TableCell className="hidden text-ink-soft sm:table-cell">
-                    {venta.cliente_nombre || <span className="text-line italic">Sin cliente</span>}
+                    {venta.cliente_nombre || (
+                      <span className="text-ink-soft/60 italic">Sin cliente</span>
+                    )}
                   </TableCell>
                   <TableCell className="hidden max-w-[300px] truncate text-ink-soft md:table-cell">
-                    {venta.productos || <span className="text-line italic">—</span>}
+                    {venta.productos || <span className="text-ink-soft/60 italic">—</span>}
                   </TableCell>
                   <TableCell className="font-display text-right whitespace-nowrap tabular-nums text-ink">
                     {formatCurrency(venta.total)}

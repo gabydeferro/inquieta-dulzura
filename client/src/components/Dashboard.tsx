@@ -23,6 +23,7 @@ import {
   AreaChart,
   CartesianGrid,
   Cell,
+  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -257,52 +258,95 @@ export const Dashboard = (): ReactNode => {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Panel title="Ventas por día">
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={stats.ventasPorDia}
-                margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="ventasGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a981c2" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="#a981c2" stopOpacity={0.03} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e6ddd3" vertical={false} />
-                <XAxis
-                  dataKey="fecha"
-                  tick={{ fill: '#5c5560', fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={{ stroke: '#e6ddd3' }}
-                />
-                <YAxis
-                  tickFormatter={compactMoney}
-                  tick={{ fill: '#5c5560', fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={64}
-                />
-                <Tooltip
-                  formatter={(value: number) => [money(value), 'Ventas']}
-                  contentStyle={{
-                    backgroundColor: '#fff8f0',
-                    border: '1px solid #e6ddd3',
-                    borderRadius: '12px',
-                    color: '#2d2a32',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="total"
-                  stroke="#703081"
-                  strokeWidth={2}
-                  fill="url(#ventasGradient)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          {stats.ventasPorDia.length === 0 ? (
+            <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-ink-soft">
+              <TrendingUp className="size-10 opacity-40" aria-hidden="true" />
+              <p>No hay datos de ventas para mostrar</p>
+            </div>
+          ) : (
+            <>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={stats.ventasPorDia}
+                    margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="ventasGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#a981c2" stopOpacity={0.45} />
+                        <stop offset="100%" stopColor="#a981c2" stopOpacity={0.03} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e6ddd3" vertical={false} />
+                    <XAxis
+                      dataKey="fecha"
+                      tick={{ fill: '#5c5560', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={{ stroke: '#e6ddd3' }}
+                    />
+                    <YAxis
+                      yAxisId="money"
+                      tickFormatter={compactMoney}
+                      tick={{ fill: '#5c5560', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={64}
+                    />
+                    <YAxis
+                      yAxisId="count"
+                      orientation="right"
+                      allowDecimals={false}
+                      tick={{ fill: '#703081', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={32}
+                    />
+                    <Tooltip
+                      formatter={(value, name) =>
+                        name === 'cantidad' ? [value, 'Cantidad'] : [money(Number(value)), 'Ventas']
+                      }
+                      contentStyle={{
+                        backgroundColor: '#fff8f0',
+                        border: '1px solid #e6ddd3',
+                        borderRadius: '12px',
+                        color: '#2d2a32',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Area
+                      yAxisId="money"
+                      type="monotone"
+                      dataKey="total"
+                      name="total"
+                      stroke="#703081"
+                      strokeWidth={2}
+                      fill="url(#ventasGradient)"
+                    />
+                    <Line
+                      yAxisId="count"
+                      type="monotone"
+                      dataKey="cantidad"
+                      name="cantidad"
+                      stroke="#703081"
+                      strokeDasharray="4 3"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.7rem] text-ink-soft">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-4 rounded-full bg-lavender" aria-hidden="true" />
+                  Facturación
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-0.5 w-4 rounded-full bg-lavender-deep" aria-hidden="true" />
+                  Cantidad de ventas (eje derecho)
+                </span>
+              </p>
+            </>
+          )}
         </Panel>
 
         <Panel title="Métodos de Pago">
