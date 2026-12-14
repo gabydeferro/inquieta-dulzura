@@ -3,7 +3,9 @@ import { motion } from 'framer-motion';
 import api from './services/api';
 import { useReducedMotion } from './lib/animations';
 import { contenidoDigitalCreateSchema } from './schemas/contenido-digital.schema';
-import './ContenidoDigital.css';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Images, Search, Trash2 } from 'lucide-react';
 
 interface Imagen {
   id: number;
@@ -15,6 +17,9 @@ interface Imagen {
   fechaSubida: Date;
   tipo: 'imagen' | 'video';
 }
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
 
 export const ContenidoDigital: React.FC = () => {
   const [imagenes, setImagenes] = useState<Imagen[]>([]);
@@ -74,71 +79,122 @@ export const ContenidoDigital: React.FC = () => {
   void validateForm;
 
   if (loading) {
-    return <div className="loading">Cargando contenido digital...</div>;
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-ink-soft">
+        Cargando contenido digital...
+      </div>
+    );
   }
 
   return (
-    <div className="contenido-digital-container">
+    <div className="mx-auto max-w-[1400px]">
       <motion.header
-        className="contenido-digital-header"
+        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
       >
-        <h1>Contenido Digital</h1>
-        <p>Gestión de fotos y videos de productos</p>
+        <div>
+          <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+              <Images className="size-5" aria-hidden="true" />
+            </span>
+            Contenido Digital
+          </h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-soft">
+            Gestión de fotos y videos de productos
+            <span className="inline-block rounded-full bg-cream-deep px-2.5 py-0.5 text-xs font-medium text-lavender-deep">
+              {imagenes.length} archivos
+            </span>
+          </p>
+        </div>
       </motion.header>
 
-      <motion.div className="filtros" variants={fadeUp} initial="hidden" animate="visible">
-        <input
+      <motion.div
+        className={`${panelClass} mb-6 flex items-center gap-3 px-4 py-3`}
+        variants={fadeUp}
+        initial="hidden"
+        animate="visible"
+      >
+        <Search className="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
+        <Input
           type="text"
           placeholder="Filtrar por etiqueta..."
           value={filtroEtiqueta}
           onChange={(e) => setFiltroEtiqueta(e.target.value)}
-          className="filtro-input"
+          className="border-0 bg-transparent shadow-none focus-visible:ring-0"
         />
       </motion.div>
 
-      <motion.div
-        className="galeria"
-        variants={staggerContainer}
-        initial="hidden"
-        animate="visible"
-      >
-        {imagenesFiltradas.length === 0 ? (
-          <motion.div variants={fadeIn} initial="hidden" animate="visible">
-            <p className="sin-resultados">No hay imágenes disponibles</p>
-          </motion.div>
-        ) : (
-          imagenesFiltradas.map((imagen) => (
-            <motion.div key={imagen.id} className="imagen-card" variants={fadeUp} layout>
-              <div className="imagen-preview">
+      {imagenesFiltradas.length === 0 ? (
+        <motion.div
+          className={`${panelClass} flex min-h-[30vh] flex-col items-center justify-center gap-4 px-6 py-16 text-ink-soft`}
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+        >
+          <Images className="size-12 opacity-30" aria-hidden="true" />
+          <p className="text-lg">No hay imágenes disponibles</p>
+        </motion.div>
+      ) : (
+        <motion.div
+          className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+        >
+          {imagenesFiltradas.map((imagen) => (
+            <motion.article
+              key={imagen.id}
+              variants={fadeUp}
+              layout
+              className={`${panelClass} flex flex-col overflow-hidden transition-transform duration-300 hover:-translate-y-1`}
+            >
+              <div className="h-1.5 bg-gradient-to-r from-lilac via-lavender to-mint" />
+              <div className="aspect-[4/3] overflow-hidden bg-cream-deep">
                 {imagen.tipo === 'imagen' ? (
-                  <img src={imagen.url} alt={imagen.titulo} />
+                  <img
+                    src={imagen.url}
+                    alt={imagen.titulo}
+                    className="size-full object-cover"
+                    loading="lazy"
+                  />
                 ) : (
-                  <video src={imagen.url} controls />
+                  <video src={imagen.url} controls className="size-full object-cover" />
                 )}
               </div>
-              <div className="imagen-info">
-                <h3>{imagen.titulo}</h3>
-                {imagen.descripcion && <p>{imagen.descripcion}</p>}
-                <div className="etiquetas">
+              <div className="flex flex-1 flex-col px-5 pt-4 pb-4">
+                <h3 className="font-display text-lg font-medium text-ink">{imagen.titulo}</h3>
+                {imagen.descripcion && (
+                  <p className="pt-1 text-sm text-ink-soft">{imagen.descripcion}</p>
+                )}
+                <div className="mt-3 flex flex-wrap gap-1.5">
                   {imagen.etiquetas.map((etiqueta, idx) => (
-                    <span key={idx} className="etiqueta">
+                    <span
+                      key={`${etiqueta}-${idx}`}
+                      className="rounded-full bg-lilac/25 px-2.5 py-0.5 text-xs font-medium text-lavender-deep"
+                    >
                       {etiqueta}
                     </span>
                   ))}
                 </div>
-                <div className="imagen-acciones">
-                  <button className="btn-eliminar" onClick={() => handleEliminar(imagen.id)}>
+                <div className="mt-auto flex justify-end gap-1 border-t border-line/70 pt-3">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleEliminar(imagen.id)}
+                    title="Eliminar"
+                    className="text-destructive hover:bg-red-50 hover:text-destructive"
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
                     Eliminar
-                  </button>
+                  </Button>
                 </div>
               </div>
-            </motion.div>
-          ))
-        )}
-      </motion.div>
+            </motion.article>
+          ))}
+        </motion.div>
+      )}
     </div>
   );
 };
