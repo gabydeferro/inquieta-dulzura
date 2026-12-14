@@ -8,6 +8,7 @@ import { ThemeProvider } from './components/ThemeProvider';
 import PrivateRoute from './components/PrivateRoute';
 import AdminRoute from './components/AdminRoute';
 import Navbar from './components/Navbar';
+import AdminLayout from './components/admin/AdminLayout';
 import { Notification } from './components/Notification';
 import ConfirmModal from './components/ConfirmModal';
 import { PageTransition } from './components/PageTransition';
@@ -27,6 +28,18 @@ import Clientes from './Clientes';
 import HistorialVentas from './HistorialVentas';
 import ScrollToTop from './components/ScrollToTop';
 import './styles.css';
+
+const ADMIN_ROUTES = [
+  '/dashboard',
+  '/inventario',
+  '/recetas',
+  '/ventas',
+  '/historial-ventas',
+  '/contenido-digital',
+  '/categorias',
+  '/ingredientes',
+  '/clientes',
+];
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -153,15 +166,24 @@ function AppShell() {
     pathname === '/catalogo' ||
     pathname === '/carrito' ||
     pathname === '/checkout';
+  const isAdminPage = ADMIN_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
-      {!isPublicPage && <Navbar />}
+      {!isPublicPage && !isAdminPage && <Navbar />}
       <Notification />
       <ConfirmModal />
-      <main className={isPublicPage ? 'flex-1' : 'flex-1 px-4 py-6 sm:px-6 lg:px-8'}>
-        <AnimatedRoutes />
-      </main>
+      {isAdminPage ? (
+        <AdminLayout>
+          <AnimatedRoutes />
+        </AdminLayout>
+      ) : (
+        <main className={isPublicPage ? 'flex-1' : 'flex-1 px-4 py-6 sm:px-6 lg:px-8'}>
+          <AnimatedRoutes />
+        </main>
+      )}
     </div>
   );
 }
