@@ -20,6 +20,10 @@ First slice of moving the admin area onto the editorial design system already us
 - **S12** Loading, error and empty states are preserved with their current Spanish copy ("Cargando dashboard...", "Error al cargar datos del dashboard"). Exactly one `getDashboardStats` call per mount.
 - **S13** `/login` keeps the top `Navbar` (no admin sidebar), and the public routes (`/`, `/catalogo`, `/carrito`, `/checkout`) are unchanged.
 - **S14** `Dashboard.test.tsx` describes the new UI: the six KPI labels above, the chart/table/section titles, the stock strip, the quick-action hrefs, the API-driven values, and the error state.
+- **S15** The `/recetas` screen renders on the editorial tokens: cream background, white line-bordered panels with the soft plum shadow, a Playfair `font-medium` page title with a lilac icon badge and the subtitle "Recetas de productos de la pastelería", and a plum "Nueva Receta" primary action. Recipe cards keep name, time, portions, description, the first three ingredients and the detail/edit/print/delete actions.
+- **S16** The detail dialog keeps every current field and section: description, time, portions, the full ingredient list with quantities, the numbered instructions split by line, the linked products block, and the "Imprimir Receta" action.
+- **S17** The create/edit dialog keeps its form contract: labels "Nombre *", "Tiempo de Preparación (min)", "Porciones", "Descripción *", "Instrucciones", the ingredient select + quantity + "Agregar" flow, the editable ingredient list, "Cancelar" and "Guardar Receta", plus the existing validation messages and API payloads (`createReceta` / `updateReceta`).
+- **S18** `Recetas.test.tsx` stays untouched and green (22/22): the screen keeps every accessible name, label and notification string the suite asserts.
 
 Risk: none (presentational only; no data, auth, contract or concurrency change).
 
@@ -29,6 +33,7 @@ Risk: none (presentational only; no data, auth, contract or concurrency change).
 - [x] T2 Rewrite `components/Dashboard.tsx` on the editorial system — S6-S12 · RED observed (4/14), GREEN after
 - [x] T3 Wire the shell in `App.tsx` for the nine admin routes only — S1, S13
 - [x] T4 Update `__tests__/Dashboard.test.tsx` to the new UI — S14 · RED observed before T2, GREEN after
+- [x] T5 Restyle `Recetas.tsx` on the editorial system without touching `Recetas.test.tsx` — S15-S18 · tests baseline GREEN 22/22 before and after (RED not applicable: the existing suite already pins the contract that had to be preserved)
 
 ## Log
 
@@ -41,3 +46,6 @@ Risk: none (presentational only; no data, auth, contract or concurrency change).
 - **L7** Verification: `tsc --noEmit` clean, `npm run lint` 0 errors (1346 pre-existing warnings), `prettier --check` clean on touched files, `npm run build` OK. Client suite 235/237; the two failures are `Recetas.test.tsx` (unmodified) that pass in isolation and only flake under full-suite parallel load.
 - **L8** Out-of-scope but needed for `tsc --noEmit`: `Ingredientes.test.tsx` bound an unused `unidadMedidaSelect` (TS6133). Replaced it with an assertion on the combobox so the check survives.
 - **L9** `Dashboard.test.tsx` now sets `configure({ asyncUtilTimeout: 5000 })`: the default 1s wait was too tight for the mount fetch under full-suite load.
+- **L10** (user, verbatim) "vamos con recetas" — starts the second slice.
+- **L11** `Recetas.tsx` already shipped its modal flows, so the test file was left untouched and used as the contract: 22/22 green before and after the rewrite. The render path gained a header (icon badge + subtitle + "Nueva Receta"), the cards became line-bordered panels with a lilac→lavender→mint top strip, and the two dialogs kept their labels, fields and payloads.
+- **L12** Verification: `tsc --noEmit` clean, `eslint` 0 errors (the 4 warnings are the pre-existing `set-state-in-effect` / `exhaustive-deps` pairs on the two load effects), prettier clean after `--write`, `npm run build` OK, and `Recetas` + `Dashboard` + `AdminLayout` suites 41/41 green.

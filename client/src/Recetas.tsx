@@ -7,11 +7,9 @@ import { useNotification } from './contexts/NotificationContext';
 import { useConfirm } from './contexts/ConfirmContext';
 import { useReducedMotion } from './lib/animations';
 import { recetaSchema } from './schemas/receta.schema';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -47,6 +45,12 @@ interface FormIngrediente {
   cantidad: number;
   unidad_medida: string;
 }
+
+const panelClass =
+  'rounded-xl border border-line/70 bg-white shadow-[0_10px_30px_rgba(58,39,74,0.06)]';
+
+const fieldClass =
+  'h-20 w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-base text-ink transition-colors outline-none placeholder:text-ink-soft/60 focus-visible:border-lavender focus-visible:ring-3 focus-visible:ring-lavender/25 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 box-border md:text-sm';
 
 const Recetas: React.FC = () => {
   const confirm = useConfirm();
@@ -292,28 +296,31 @@ const Recetas: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
+      <div className="flex min-h-[40vh] items-center justify-center text-ink-soft">
         Cargando recetas...
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-[1400px]">
       <motion.header
-        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
       >
         <div>
-          <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-            <BookOpen className="size-7 sm:size-8 lg:size-9 text-brand-violet" />
+          <h1 className="font-display flex items-center gap-3 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-lilac/30 text-lavender-deep">
+              <BookOpen className="size-5" aria-hidden="true" />
+            </span>
             Recetas
           </h1>
-          <p className="text-muted-foreground">Recetas de productos de la pastelería</p>
+          <p className="mt-2 text-ink-soft">Recetas de productos de la pastelería</p>
         </div>
         <Button
+          className="bg-plum text-cream hover:bg-plum/90"
           onClick={() => {
             setEditingReceta(null);
             resetForm();
@@ -328,14 +335,15 @@ const Recetas: React.FC = () => {
 
       {recetas.length === 0 ? (
         <motion.div
-          className="flex min-h-[30vh] flex-col items-center justify-center gap-4 text-muted-foreground"
+          className={`${panelClass} flex min-h-[30vh] flex-col items-center justify-center gap-4 px-6 py-16`}
           variants={fadeIn}
           initial="hidden"
           animate="visible"
         >
-          <BookOpen className="size-12 opacity-40" />
-          <p className="text-lg">No hay recetas disponibles</p>
+          <BookOpen className="size-12 text-lilac" aria-hidden="true" />
+          <p className="text-lg text-ink-soft">No hay recetas disponibles</p>
           <Button
+            className="bg-plum text-cream hover:bg-plum/90"
             onClick={() => {
               setEditingReceta(null);
               resetForm();
@@ -349,62 +357,66 @@ const Recetas: React.FC = () => {
         </motion.div>
       ) : (
         <motion.div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
         >
           {recetas.map((receta) => (
             <motion.div key={receta.id} variants={fadeUp} layout>
-              <Card className="border-t-[10px] border-t-brand-accent transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base uppercase sm:text-lg">{receta.nombre}</CardTitle>
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    {receta.tiempo_preparacion && (
-                      <Badge variant="secondary" className="gap-1">
-                        <Clock className="size-3" />
-                        {receta.tiempo_preparacion} min
-                      </Badge>
-                    )}
-                    {receta.porciones && (
-                      <Badge variant="secondary" className="gap-1">
-                        <Cake className="size-3" />
-                        {receta.porciones} porciones
-                      </Badge>
-                    )}
+              <article
+                className={`${panelClass} flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(58,39,74,0.12)]`}
+              >
+                <div
+                  className="h-1.5 bg-gradient-to-r from-lilac via-lavender to-mint"
+                  aria-hidden="true"
+                />
+
+                <div className="flex flex-1 flex-col gap-4 p-5">
+                  <div>
+                    <h2 className="font-display text-lg leading-snug text-ink">{receta.nombre}</h2>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {receta.tiempo_preparacion && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-cream-deep px-2.5 py-1 text-xs text-ink-soft">
+                          <Clock className="size-3" aria-hidden="true" />
+                          {receta.tiempo_preparacion} min
+                        </span>
+                      )}
+                      {receta.porciones && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-cream-deep px-2.5 py-1 text-xs text-ink-soft">
+                          <Cake className="size-3" aria-hidden="true" />
+                          {receta.porciones} porciones
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </CardHeader>
 
-                <CardContent>
-                  <p className="mb-3 text-sm text-muted-foreground">{receta.descripcion}</p>
+                  <p className="text-sm leading-relaxed text-ink-soft">{receta.descripcion}</p>
 
-                  <div className="mb-3 rounded-lg bg-amber-50 p-3 dark:bg-amber-950/30">
-                    <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                      <ChefHat className="mr-1 inline size-3" />
+                  <div className="rounded-lg bg-cream-deep/70 p-3">
+                    <h3 className="mb-2 flex items-center gap-1 text-[11px] font-medium tracking-wider text-lavender-deep uppercase">
+                      <ChefHat className="size-3" aria-hidden="true" />
                       Ingredientes ({receta.ingredientes?.length || 0})
-                    </h4>
+                    </h3>
                     <ul className="space-y-1">
                       {receta.ingredientes?.slice(0, 3).map((ing) => (
-                        <li
-                          key={ing.ingrediente_id}
-                          className="text-xs text-amber-900 dark:text-amber-200"
-                        >
+                        <li key={ing.ingrediente_id} className="text-xs text-ink-soft">
                           {getIngredientName(ing)} — {ing.cantidad} {ing.unidad_medida}
                         </li>
                       ))}
                       {(receta.ingredientes?.length || 0) > 3 && (
-                        <li className="text-xs italic text-amber-700 dark:text-amber-400">
+                        <li className="text-xs text-ink-soft/70 italic">
                           + {(receta.ingredientes?.length || 0) - 3} más...
                         </li>
                       )}
                     </ul>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="mt-auto flex items-center gap-1.5">
                     <Button
-                      variant="secondary"
+                      variant="outline"
                       size="sm"
-                      className="flex-1"
+                      className="flex-1 border-plum/25 text-plum hover:bg-cream-deep hover:text-plum"
                       onClick={() => handleViewDetail(receta)}
                     >
                       <Eye className="size-3.5" />
@@ -413,6 +425,7 @@ const Recetas: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="text-ink-soft hover:bg-cream-deep hover:text-plum"
                       onClick={() => handleEdit(receta)}
                       title="Editar"
                     >
@@ -421,6 +434,7 @@ const Recetas: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="text-ink-soft hover:bg-cream-deep hover:text-plum"
                       onClick={() => handlePrint(receta)}
                       title="Imprimir"
                     >
@@ -429,15 +443,15 @@ const Recetas: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="text-red-700/80 hover:bg-red-50 hover:text-red-700"
                       onClick={() => handleEliminarReceta(receta.id)}
                       title="Eliminar"
-                      className="text-destructive hover:text-destructive"
                     >
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </article>
             </motion.div>
           ))}
         </motion.div>
@@ -445,70 +459,70 @@ const Recetas: React.FC = () => {
 
       {/* Detail Dialog */}
       <Dialog open={showDetailModal} onOpenChange={setShowDetailModal}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent className="border-line bg-white sm:max-w-[700px]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-xl">
-              <BookOpen className="size-5 text-brand-violet" />
+            <DialogTitle className="font-display flex items-center gap-2 text-xl text-ink">
+              <BookOpen className="size-5 text-lavender-deep" aria-hidden="true" />
               {selectedReceta?.nombre}
             </DialogTitle>
           </DialogHeader>
 
           {selectedReceta && (
             <motion.div
-              className="max-h-[65vh] overflow-y-auto space-y-6"
+              className="max-h-[65vh] space-y-6 overflow-y-auto pr-1"
               variants={staggerContainer}
               initial="hidden"
               animate="visible"
             >
               {/* Description */}
               <motion.div variants={fadeUp}>
-                <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-foreground">
-                  <BookOpen className="size-4" />
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <BookOpen className="size-4 text-lavender-deep" aria-hidden="true" />
                   Descripción
                 </h3>
-                <p className="text-sm text-muted-foreground">{selectedReceta.descripcion}</p>
+                <p className="text-sm leading-relaxed text-ink-soft">
+                  {selectedReceta.descripcion}
+                </p>
               </motion.div>
 
               {/* Meta cards */}
               <motion.div className="grid grid-cols-1 gap-4 sm:grid-cols-2" variants={fadeUp}>
-                <div className="flex items-center gap-3 rounded-lg bg-muted p-4">
-                  <Clock className="size-8 text-muted-foreground" />
+                <div className="flex items-center gap-3 rounded-lg bg-cream-deep/70 p-4">
+                  <Clock className="size-7 text-lavender" aria-hidden="true" />
                   <div>
-                    <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
+                    <p className="text-[0.65rem] font-medium tracking-wider text-ink-soft uppercase">
                       Tiempo
                     </p>
-                    <p className="text-lg font-bold text-foreground">
+                    <p className="font-display text-lg text-ink">
                       {selectedReceta.tiempo_preparacion} min
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 rounded-lg bg-muted p-4">
-                  <Cake className="size-8 text-muted-foreground" />
+                <div className="flex items-center gap-3 rounded-lg bg-cream-deep/70 p-4">
+                  <Cake className="size-7 text-lavender" aria-hidden="true" />
                   <div>
-                    <p className="text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
+                    <p className="text-[0.65rem] font-medium tracking-wider text-ink-soft uppercase">
                       Porciones
                     </p>
-                    <p className="text-lg font-bold text-foreground">{selectedReceta.porciones}</p>
+                    <p className="font-display text-lg text-ink">{selectedReceta.porciones}</p>
                   </div>
                 </div>
               </motion.div>
 
               {/* Ingredients */}
               <motion.div variants={fadeUp}>
-                <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-foreground">
-                  <CookingPot className="size-4" />
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <CookingPot className="size-4 text-lavender-deep" aria-hidden="true" />
                   Ingredientes
                 </h3>
-                <div className="space-y-1 rounded-lg bg-amber-50 p-4 dark:bg-amber-950/30">
+                <div className="space-y-1 rounded-lg bg-cream-deep/70 p-4">
                   {selectedReceta.ingredientes?.map((ing) => (
                     <div
                       key={ing.ingrediente_id}
-                      className="flex items-center justify-between border-b border-amber-200/50 py-2 last:border-0 dark:border-amber-800/30"
+                      className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"
                     >
-                      <span className="font-medium text-amber-900 dark:text-amber-200">
-                        {getIngredientName(ing)}
-                      </span>
-                      <span className="font-semibold text-amber-800 dark:text-amber-300">
+                      <span className="font-medium text-ink">{getIngredientName(ing)}</span>
+                      <span className="shrink-0 font-semibold tabular-nums text-plum">
                         {ing.cantidad} {ing.unidad_medida}
                       </span>
                     </div>
@@ -518,22 +532,20 @@ const Recetas: React.FC = () => {
 
               {/* Instructions */}
               <motion.div variants={fadeInFromLeft}>
-                <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-foreground">
-                  <ChefHat className="size-4" />
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <ChefHat className="size-4 text-lavender-deep" aria-hidden="true" />
                   Instrucciones
                 </h3>
-                <div className="space-y-2 rounded-lg bg-emerald-50 p-4 dark:bg-emerald-950/30">
+                <div className="space-y-2 rounded-lg bg-mint/20 p-4">
                   {selectedReceta.instrucciones?.split('\n').map((paso, index) => (
                     <div
                       key={index}
-                      className="flex gap-3 border-b border-emerald-200/50 py-3 last:border-0 dark:border-emerald-800/30"
+                      className="flex gap-3 border-b border-mint/50 py-3 last:border-0"
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-plum text-sm font-semibold text-cream">
                         {index + 1}
                       </span>
-                      <span className="flex-1 pt-1 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
-                        {paso}
-                      </span>
+                      <span className="flex-1 pt-1 text-sm leading-relaxed text-ink">{paso}</span>
                     </div>
                   ))}
                 </div>
@@ -541,29 +553,27 @@ const Recetas: React.FC = () => {
 
               {/* Productos que usan esta receta */}
               <motion.div variants={fadeUp}>
-                <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-foreground">
-                  <Package className="size-4" />
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <Package className="size-4 text-lavender-deep" aria-hidden="true" />
                   Productos que usan esta receta
                 </h3>
-                <div className="rounded-lg bg-blue-50 p-4 dark:bg-blue-950/30">
+                <div className="rounded-lg bg-lilac/20 p-4">
                   {selectedReceta.productos && selectedReceta.productos.length > 0 ? (
                     <div className="space-y-1">
                       {selectedReceta.productos.map((prod) => (
                         <div
                           key={prod.producto_id}
-                          className="flex items-center justify-between border-b border-blue-200/50 py-2 last:border-0 dark:border-blue-800/30"
+                          className="flex items-center justify-between gap-3 border-b border-lilac/50 py-2 last:border-0"
                         >
-                          <span className="font-medium text-blue-900 dark:text-blue-200">
-                            {prod.nombre}
-                          </span>
-                          <span className="font-semibold text-blue-800 dark:text-blue-300">
+                          <span className="font-medium text-ink">{prod.nombre}</span>
+                          <span className="shrink-0 font-semibold tabular-nums text-plum">
                             Cant: {prod.cantidad_receta}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-ink-soft">
                       No hay productos vinculados a esta receta
                     </p>
                   )}
@@ -571,11 +581,20 @@ const Recetas: React.FC = () => {
               </motion.div>
 
               <DialogFooter className="mx-0 mb-0 !mt-6">
-                <Button variant="secondary" onClick={() => handlePrint(selectedReceta)}>
+                <Button
+                  variant="outline"
+                  className="border-plum/25 text-plum hover:bg-cream-deep hover:text-plum"
+                  onClick={() => handlePrint(selectedReceta)}
+                >
                   <Printer className="size-4" />
                   Imprimir Receta
                 </Button>
-                <Button onClick={() => setShowDetailModal(false)}>Cerrar</Button>
+                <Button
+                  className="bg-plum text-cream hover:bg-plum/90"
+                  onClick={() => setShowDetailModal(false)}
+                >
+                  Cerrar
+                </Button>
               </DialogFooter>
             </motion.div>
           )}
@@ -589,16 +608,16 @@ const Recetas: React.FC = () => {
           if (!open) handleCloseModal();
         }}
       >
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent className="border-line bg-white sm:max-w-[700px]">
           <DialogHeader className="px-1">
-            <DialogTitle className="flex items-center gap-2">
-              <BookOpen className="size-5 text-brand-violet" />
+            <DialogTitle className="font-display flex items-center gap-2 text-xl text-ink">
+              <BookOpen className="size-5 text-lavender-deep" aria-hidden="true" />
               {editingReceta ? 'Editar Receta' : 'Nueva Receta'}
             </DialogTitle>
           </DialogHeader>
 
           <motion.div
-            className="max-h-[65vh] overflow-y-auto space-y-4 px-1 py-4"
+            className="max-h-[65vh] space-y-4 overflow-y-auto px-1 py-4"
             variants={fadeIn}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -653,7 +672,7 @@ const Recetas: React.FC = () => {
                 value={formData.descripcion}
                 onChange={handleFormChange}
                 rows={3}
-                className={`h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 box-border md:text-sm dark:bg-input/30 ${errors.descripcion ? 'border-destructive' : ''}`}
+                className={`${fieldClass} ${errors.descripcion ? 'border-destructive' : ''}`}
               />
               {errors.descripcion && (
                 <p className="text-xs text-destructive">{errors.descripcion}</p>
@@ -663,14 +682,14 @@ const Recetas: React.FC = () => {
             <div className="grid gap-2">
               <Label>Ingredientes</Label>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                <div className="flex-1 grid gap-2">
+                <div className="grid flex-1 gap-2">
                   <Select
                     value={selectedIngredienteId.toString()}
                     onValueChange={(value) =>
                       setSelectedIngredienteId(value ? parseInt(value) : '')
                     }
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full border-line bg-white">
                       <SelectValue placeholder="Seleccionar ingrediente..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -687,34 +706,32 @@ const Recetas: React.FC = () => {
                   placeholder="Cantidad"
                   value={cantidad}
                   onChange={(e) => setCantidad(parseFloat(e.target.value) || 0)}
-                  className="w-full sm:w-28"
+                  className="w-full border-line bg-white sm:w-28"
                   min="1"
                 />
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outline"
                   onClick={handleAgregarIngrediente}
-                  className="w-full sm:w-auto"
+                  className="w-full border-plum/25 text-plum hover:bg-cream-deep hover:text-plum sm:w-auto"
                 >
                   <Plus className="size-4" />
                   Agregar
                 </Button>
               </div>
 
-              <div className="mt-2 space-y-1 rounded-lg bg-amber-50 p-3 dark:bg-amber-950/30">
+              <div className="mt-2 space-y-1 rounded-lg bg-cream-deep/70 p-3">
                 {formData.ingredientes.length === 0 && (
-                  <p className="text-xs text-muted-foreground">No hay ingredientes agregados</p>
+                  <p className="text-xs text-ink-soft">No hay ingredientes agregados</p>
                 )}
                 {formData.ingredientes.map((ing, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between border-b border-amber-200/50 py-1.5 last:border-0 dark:border-amber-800/30"
+                    className="flex items-center justify-between border-b border-line py-1.5 last:border-0"
                   >
-                    <span className="text-sm font-medium text-amber-900 dark:text-amber-200">
-                      {ing.nombre}
-                    </span>
+                    <span className="text-sm font-medium text-ink">{ing.nombre}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                      <span className="text-sm font-semibold tabular-nums text-plum">
                         {ing.cantidad} {ing.unidad_medida}
                       </span>
                       <Button
@@ -722,7 +739,7 @@ const Recetas: React.FC = () => {
                         variant="ghost"
                         size="icon-xs"
                         onClick={() => handleEliminarIngrediente(index)}
-                        className="text-destructive hover:text-destructive"
+                        className="text-red-700/80 hover:bg-red-50 hover:text-red-700"
                       >
                         <X className="size-3" />
                       </Button>
@@ -741,16 +758,21 @@ const Recetas: React.FC = () => {
                 onChange={handleFormChange}
                 rows={6}
                 placeholder="Escribe las instrucciones paso a paso..."
-                className="h-32 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+                className={`${fieldClass} h-32`}
               />
             </div>
           </motion.div>
 
           <DialogFooter className="mx-0 mb-0">
-            <Button type="button" variant="outline" onClick={handleCloseModal}>
+            <Button
+              type="button"
+              variant="outline"
+              className="border-line text-ink-soft hover:bg-cream-deep hover:text-ink"
+              onClick={handleCloseModal}
+            >
               Cancelar
             </Button>
-            <Button onClick={handleGuardarReceta}>
+            <Button className="bg-plum text-cream hover:bg-plum/90" onClick={handleGuardarReceta}>
               <BookOpen className="size-4" />
               Guardar Receta
             </Button>
